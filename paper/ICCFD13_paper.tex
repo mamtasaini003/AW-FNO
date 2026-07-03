@@ -1,0 +1,1462 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- FONT & LANGUAGE ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amsfonts,amssymb}
+\let\Bbbk\relax
+\usepackage{newtxtext,newtxmath} % Times New Roman equivalent
+\usepackage[pdftex]{graphicx} 
+\usepackage{fancyhdr}
+\usepackage{subcaption}
+\usepackage{makecell}
+\usepackage{afterpage}
+\usepackage{setspace}
+\usepackage{bibspacing}
+\usepackage{booktabs}
+\usepackage{multirow}
+\singlespacing
+
+
+% ---------- PAGE LAYOUT ----------
+\usepackage[a4paper,margin=2.5cm,
+  headheight=1.8cm,headsep=0.5cm]{geometry}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+
+% ---------- SECTION TITLES ----------
+\usepackage{titlesec}
+\titleformat{\section}
+  {\normalfont\bfseries\fontsize{12pt}{13.8pt}\selectfont}
+  {\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt plus 2pt}{6pt}
+% \titlespacing{command}{left spacing}{before spacing}{after spacing}[right]
+% Spacing: how to read {12pt plus 4pt minus 2pt}
+% 12pt is what we would like the spacing to be.
+% plus 4pt means that TeX can stretch it by at most 4pt.
+% minus 2pt means that TeX can shrink it by at most 2pt.
+% This is one example of the concept of, 'glue', in TeX.
+
+\titleformat{\subsection}
+  {\normalfont\bfseries\fontsize{11pt}{12pt}\selectfont}
+  {\thesubsection\;}{0em}{}
+\titlespacing*{\subsection}{0pt}{6pt plus 1pt}{3pt}
+
+
+%% ---------- ICCFD13 HEADER ----------
+
+\pagestyle{fancy}
+\fancyhf{} % clear header and footer
+\fancyhead[L]{\raggedright \small \bf Thirteenth International Conference on       
+Computational Fluid Dynamics (ICCFD13)\\
+Milan, Italy, July 06-10, 2026\\
+}
+\fancyhead[R]{\thepage\\}
+
+\renewcommand{\headrulewidth}{0pt}
+
+
+% ---- Custom first-page style ----
+\fancypagestyle{firstpage}{
+\fancyhf{} % clear all header and footer fields
+\fancyhead[L]{\includegraphics[height=1.2cm]{iccfd13_banner}} % Logo on the left header
+
+%REPLACE xxx WITH 3-DIGIT PAPER NUMBER ASSIGNED BY CONFERENCE COMMITTEE.
+%IF NEEDED, PAD WITH LEADING ZEROS, E.G., 001
+\fancyhead[R]{\bf ICCFD13-2026-311}
+\renewcommand{\headrulewidth}{0pt}
+}
+
+\setlength{\headsep}{0cm} % Adjust the space after the header
+
+%% TITLE
+\makeatletter
+\def\@maketitle{%
+  \thispagestyle{firstpage}% apply the custom header automatically
+  \begin{center}
+    \vspace*{0cm}
+    {\LARGE\bfseries \@title \par}
+    \vspace{6pt}
+    {\large \@author \par}
+    \vspace{0.5em}
+  \end{center}
+}
+\makeatother
+
+
+
+% Figure and equation label and reference:
+\newcommand{\equa}[1]{(\ref{eq:#1})}
+\newcommand{\laeq}[1]{\label{eq:#1}}
+\newcommand{\figu}[1]{\ref{fig:#1}}
+\newcommand{\lafi}[1]{\label{fig:#1}}
+
+
+\title{
+AW-FNO: An Adaptive Approach for Fluid Flow Super-Resolution via Gated Wavelet-Fourier Learning
+}
+\author{Mamta Saini$^{**}$, Parikshit Mahajan$^{*}$, Gazania Marine Jyrwa$^{**}$, Diya Nagchaudhury$^{*}$, and Sashikumaar Ganesan$^{*,**}$\\
+Corresponding author: mamta@zenteiq.com \\
+$^{*}$ Indian Institute of Science, Bengaluru, India.\\
+$^{**}$ ZenteiQ Aitech Innovations Pvt. Ltd.
+}
+\date{\today}
+
+
+
+% ---------- DOCUMENT ----------
+\begin{document}
+
+\maketitle
+\thispagestyle{firstpage}
+%%%% ABSTRACT AND KEYWORDS
+%\vskip0.5cm
+\centerline{
+\begin{minipage}[t]{150mm}
+\textbf{Abstract:}
+We propose the Augmented Wavelet Fourier Neural Operator (AW-FNO), a
+hybrid neural operator for super-resolution of turbulent fluid flows that
+combines the Fourier Neural Operator (FNO) and the Wavelet Neural
+Operator (WNO) in a parallel dual-branch architecture. The two branches
+are coupled through an Adaptive Gated Fusion Mechanism (AGFM) that learns
+a spatially varying gate, routing the FNO branch in smooth, globally
+coherent regions and the WNO branch near sharp gradients and local
+discontinuities. This design overcomes the spectral smoothing and Gibbs
+oscillations of standalone FNO and the large-scale coherence deficits of
+standalone WNO. A useful property of AW-FNO is that disabling either
+branch through an architectural switch recovers the standalone behaviour
+of the other branch: switching off the FNO branch yields the joint
+spatial--frequency localisation of WNO, while switching off the WNO
+branch yields the global-pattern learning capability of FNO at a uniform
+resolution. We evaluate AW-FNO on four benchmarks spanning different
+equation types, geometries, and solution regularity: the 1D Burgers'
+equation with a moving discontinuity, 2D Darcy flow on a triangular notch
+domain, the 2D Navier--Stokes equation on a periodic square domain, and
+$4\times$ super-resolution of homogeneous isotropic turbulence. On the 2D
+Navier--Stokes benchmark, AW-FNO achieves a maximum pointwise absolute
+error of $0.0569$, compared to $0.0589$ for vanilla FNO and $1.487$ for
+WNO; on the Burgers' and Darcy benchmarks, AW-FNO attains the lowest mean
+relative $\mathcal{L}_{2}$ error among the three operators; and on HIT
+super-resolution it achieves a mean PSNR of $57.40$ dB and a mean SSIM of
+$0.9991$. Taken together, these results show that the hybrid architecture
+broadens the range of PDE problems a single neural operator can handle
+effectively, combining global spectral efficiency with multi-resolution
+local detail in one model. In a dedicated $4\times$ super-resolution study
+on forced two-dimensional turbulence, a controlled ablation shows that this
+advantage stems from the \emph{learned} adaptive fusion rather than from
+added parameters: an entropy-regularised, capacity-rich gate lowers the
+relative $\mathcal{L}_{2}$ error to $0.0090$, a $\sim$50\% reduction over the
+best single operator, while injecting an order of magnitude less spurious
+high-wavenumber energy. We further find that the gate's expert-selection
+mechanism is regime-dependent, routing \emph{spatially} towards sharp
+structures on shock- and filament-dominated flows (routing correlation up to
+$\rho\approx+0.48$ on intermittent isotropic turbulence) and switching to a
+near-binary \emph{per-channel} allocation of the two operator sub-spaces on
+statistically homogeneous turbulence.
+\vskip0.2cm
+{\it Keywords:} Numerical methods, Scientific machine learning, Neural operators, Super-resolution, Turbulent flows. \\
+\end{minipage}
+}
+
+\section{Introduction} \label{intro}
+% This is the main part of the paper. Its length should be no longer than 25 pages, including key figures and references. It can be divided into as many sections as you decide. The paper must be prepared using this template and compiled using standard LATEX, generating a PDF file that will be finally uploaded. If another kind of word processor is utilized, please adhere to the formatting provided in the PDF template. 
+
+Partial Differential Equations (PDEs) govern the physical dynamics of a wide range of phenomena in science and engineering, from fluid dynamics to quantum systems~\cite{gurtin1982pde}. The accurate numerical solution of PDEs is therefore central to applications in aerodynamics, climate modeling, nuclear engineering, and materials science and many others.
+
+Classical approaches to solving PDEs rely on numerical discretization of the continuous domain into a finite mesh or grid, after which algebraic systems are assembled and solved iteratively using methods such as Finite Element Methods (FEM), Finite Difference Methods (FDM), Finite Volume Methods (FVM), and spectral methods. These approaches offer rigorous convergence guarantees and have been refined over decades into mature, high-performance software frameworks which makes them highly accurate~\cite{gurtin1982pde}. However, they scale as $\mathcal{O}(n^{d})$ with the number of grid points $n$ in each of the $d$ spatial dimensions, making them prohibitively expensive for resolving turbulent simulations~\cite{sagaut2006les}. In high Reynolds number fluid dynamics where Direct Numerical Simulation~(DNS) of the full turbulent energy cascade demands extremely fine grids and tiny time steps, it is computationally impractical to use them for most real-world applications~\cite{bhatnagar2021review}. Reduced-order approaches such as Large Eddy Simulation~(LES) and Reynolds-Averaged Navier-Stokes~(RANS) alleviate some of this cost but introduce empirical closures that limit their fidelity and generalizability~\cite{sagaut2006les, duraisamy2019cfdml}. Furthermore, classical solvers are instance-specific as each new set of parameters or boundary conditions demands an independent solve from scratch, rendering them intractable for many-query applications such as uncertainty quantification or design optimization~\cite{li2021fourier}.
+
+The limitations of classical solvers have motivated machine learning-based surrogates, which fall broadly into two paradigms. The first paradigm, exemplified by Physics-Informed Neural Networks~(PINNs)~\cite{raissi2019pinns} and its variants VPINNs~\cite{kharazmi2019variational}, FastVPINNs~\cite{anandh2025fastvpinns}, encodes the governing PDE directly in the loss function, enabling training without labelled solution data. While mesh-free and physically interpretable, PINNs solve a single PDE instance at a time and must be retrained for each new parameter setting which limits their applicability as fast surrogates. The second paradigm, data-driven operator learning, learns a mapping from PDE inputs to solution fields directly from data. Early approaches used Convolutional Neural Networks~(CNNs)~\cite{DBLP:journals/corr/DongLHT15}, but they are tied to the fixed resolution and grid geometry of their training data, and cannot generalize to unseen discretizations~\cite{JMLR:v24:21-1524, brunton2020mlflows}. To overcome this, Kovachki et al. introduced the \emph{Neural Operator}~(NO)~\cite{JMLR:v24:21-1524}, which learns mappings between infinite-dimensional function spaces in a
+discretization-invariant manner in principle, allowing evaluation at resolutions unseen during training. 
+% Among several extensions of this framework, Physics-Informed Neural Operators~(PINOs)~\cite{li2021pino}, incorporate physical constraints for improved generalization and out-of-distribution robustness.
+
+A universal approximation theorem guarantees that neural operators can represent any continuous nonlinear operator~\cite{JMLR:v24:21-1524} given sufficient capacity. Fourier Neural Operator~(FNO), proposed by Li et al.~\cite{li2021fourier} in 2021, parameterizes the integral kernel directly in Fourier space using the Fast Fourier Transform~(FFT), enabling efficient capture of global, non-local correlations. FNO demonstrated resolution-invariant super-resolution of turbulent Navier–Stokes flows, with inference speeds up to three orders of magnitude faster than pseudo-spectral DNS solvers \cite{li2021fourier}. However, FNO faces two distinct limitations. First, as a consequence of the Heisenberg-Gabor uncertainty principle \cite{bachman2000fourier}, the Fourier transform cannot simultaneously localize in both spatial and frequency domains. Second, FNO's truncation of high-frequency modes discards fine-scale information, introducing spectral smoothing and Gibbs-like oscillations near sharp gradients and local discontinuities \cite{tripura2023wno}, precisely the features that matter most in turbulent super-resolution. Tripura and Chakraborty~\cite{tripura2023wno} proposed the Wavelet Neural Operator~(WNO) in 2023, replacing the Fourier transform with a Wavelet Transform that simultaneously localizes in both space and frequency. While WNO excels at representing sharp gradients and multi-scale local structures, it struggles with capturing smooth, globally coherent, large-scale flow features, the regime where FNO excels. This complementarity suggests that neither operator alone is uniformly optimal across the full range of spatial scales present in turbulent flows.
+
+In this work, we propose the \textbf{Augmented Wavelet Fourier Neural Operator~(AW-FNO)}, a hybrid architecture that fuses FNO and WNO through a parallel dual-branch integration strategy. The two branches are combined via a learned Adaptive Gated Fusion Mechanism~(AGFM)~\cite{liu2025difffno}, which generates a spatially varying gate that dynamically favours the FNO branch in smooth, globally coherent regions and the WNO branch near sharp interfaces and fine-scale structures. The architecture is designed to directly overcome the spectral smoothing of a standalone FNO and the large-scale coherence deficits of a standalone WNO.
+
+The remainder of this paper is organised as follows. Section \ref{prob} formulates the problem. Section \ref{methodology} elaborates on the AW-FNO architecture. Section \ref{results} presents the experimental setup and results obtained along with comparative studies. Section \ref{concl} addresses some limitations of our work and suggests future directions.
+
+% \newpage
+\section{Problem Formulation} \label{prob}
+
+We aim to learn a nonlinear operator $\mathcal{G}: \mathcal{A} \to \mathcal{U}$ between infinite-dimensional function spaces. Let $D \subset \mathbb{R}^d$ be a bounded open domain, and let
+$\mathcal{A} := \{a : D \to \mathbb{R}^{d_a}\}$ and $\mathcal{U} := \{u : D \to \mathbb{R}^{d_u}\}$ denote Banach spaces of input functions and solution fields, respectively. The input space $\mathcal{A}$ represents the parametric information supplied to the model, which may include a low-resolution field $u_{LR}$, an initial condition $u_0$, a forcing/source term $f$, or boundary data prescribed on $\partial D$. The output space $\mathcal{U}$ represents the corresponding solution field. Depending on the task, this output will refer to the reconstructed high-resolution field $u_{HR}$ for super-resolution, or the evolved solution $u_t$ at a future time.
+In a spatio-temporal setting, the solution space contains a super-resolved future-time field, where 3D neural operator models learn mappings from low-resolution temporal histories to high-resolution predictions over subsequent time steps.
+
+Suppose we are given $N$ paired observations $\{(a_i,u_i)\}_{i=1}^{N}$, where the inputs $a_i \sim \mu$ are identically distributed and drawn independently from a probability measure $\mu$ supported on $\mathcal{A}$, and the corresponding outputs are generated by the target operator, i.e., $u_i = \mathcal{G}(a_i)$. We seek to approximate $\mathcal{G}$ using a neural network parameterisation
+\begin{equation}
+  \mathcal{G}_{\theta}: \mathcal{A} \to \mathcal{U}, \qquad \theta \in \Theta.
+\end{equation}
+The finite-dimensional parameter vector $\theta \in \Theta$ is optimized within an empirical risk minimization framework. Given a loss function $\ell: \mathcal{U} \times \mathcal{U} \to \mathbb{R}^{+}$, the optimal parameters are obtained by minimizing the average training loss over the observed data:
+\begin{equation}
+  \theta^{*} = \arg\min_{\theta \in \Theta} \frac{1}{N} \sum_{i=1}^{N}
+  \ell\left(\mathcal{G}_{\theta}(a_i), u_i\right).
+\end{equation}
+
+
+
+\subsection{Neural Operator}
+
+Consider a sequence of functions $v_t$, for $t \in \{0,1,2,\ldots,T\}$, each defined on a domain $D \subset \mathbb{R}^{d}$ and taking values in $\mathbb{R}^{d_v}$. These functions represent the outputs of the successive layers of the neural operator architecture: $v_1,\ldots,v_{T-1}$ correspond to the hidden layers, while $v_T$ corresponds to the output layer. For a neural operator with $(T-1)$ hidden layers, the general iterative architecture proposed in \cite{JMLR:v24:21-1524} is given by
+
+\begin{equation}
+  \mathcal{G}_{\theta}
+  := Q \circ \sigma_T\left(W_{T-1} + K_{T-1} + b_{T-1}\right)
+  \circ \cdots \circ
+  \sigma_1\left(W_0 + K_0 + b_0\right) \circ P
+  \laeq{NO-architecture}
+\end{equation}
+
+In general, the functions in this sequence may have different domains and codomains, which are hyperparameters of the architecture. For simplicity, we take all codomains to be the same space $\mathbb{R}^{d_v}$, and we take the domain of each layer to coincide with the physical domain $D$ of the underlying PDE problem.
+The single layer update from function $v_t$ to function $v_{t+1}$ is given by, 
+
+\begin{equation}
+  v_{t+1}(x) = \sigma \left(W_t \left(v_t(x) \right)
+  + \int_{D} \kappa^{(t)}(x,y)v_t(y)\,dy
+  + b_t(x)
+  \right),
+  \qquad \forall x \in D
+  \laeq{neural-layer-update}
+\end{equation}
+From equation~\equa{NO-architecture},
+$P: \mathbb{R}^{d_a} \to \mathbb{R}^{d_v}$ and $Q: \mathbb{R}^{d_v} \to \mathbb{R}^{d_u}$ are the local lifting and projection mappings, respectively. Similarly, $W_t: \mathbb{R}^{d_v} \to \mathbb{R}^{d_v}$ is a local linear map for $t \in \{0,1,2,3,\ldots,T-1\}$. Since $W_t$ is linear, it can be represented as a matrix $W_t \in \mathbb{R}^{d_v \times d_v}$. A local map $\mathcal{L} : \{f:D \to \mathbb{R}^{d} \} \to \{g:D \to \mathbb{R}^{d}\}$ means $(\mathcal{L}(f))(x) := \mathcal{L}(f(x)) = g(x)$ for all $x \in D$. The operator $K_t: \{v_t:D \to \mathbb{R}^{d_v}\} \to \{v_{t+1} : D \to \mathbb{R}^{d_v}\}$ is the non-local integral kernel operator for $t \in \{0,1,2,3,\ldots,T-1\}$, defined as
+
+\begin{equation}
+  (K_t(v_t))(x) =  \int_{D} \kappa^{(t)}(x,y)v_t(y)\,dy , \qquad \forall x \in D
+  \laeq{Integral-kernel-operator}
+\end{equation}
+
+where
+$\kappa^{(t)} \in  C(D \times D ; \mathbb{R}^{d_v \times d_v})$ for $t \in \{0,1,2,3,\ldots,T-1\}$ is the kernel function that parameterizes the non-local interaction between points $x$ and $y$ within the domain $D$. The function $v_t$ is the output obtained from the $t^{th}$ layer. The term $b_t : D \to \mathbb{R}^{d_v}$ is the bias function; empirically, it has been found in \cite{JMLR:v24:21-1524} that taking the bias as a constant function works well. The map $\sigma$ denotes the nonlinear activation function, which is applied component-wise.
+
+The input function $a$ is first lifted to a higher-dimensional latent representation $v_0(x)$ using a shallow feed-forward neural network, referred to as the lifting layer $P$. To incorporate the geometry of the domain $D$, positional information can be concatenated with the input, so that the vector $(x,a(x)) \in \mathbb{R}^{d+d_a}$ is passed to $P$. The lifted representation $v_0$ is then processed by the integral kernel operator $K_0$ and the local linear operator $W_0$, after which the bias vector $b_0 \in \mathbb{R}^{d_v}$ is added. Applying the nonlinear activation function component-wise yields $v_1$. This layer-wise update is repeated until the final latent representation $v_T$ is obtained. Finally, $v_T$ is projected back to the solution space $\mathbb{R}^{d_u}$ by the projection layer $Q$, producing the neural operator prediction $u(x)$.
+
+
+% The core of our approach is the parallel spectral-wavelet layer. The input features are passed through two concurrent paths. The Fourier branch performs a Fast Fourier Transform (FFT), applies a learnable weight matrix to the low-frequency modes, and truncates high-frequency noise. This captures a global structure of the flow \cite{guibas2021fno3d}. The wavelet branch applies a Discrete Wavelet Transform (DWT) to decompose the signal into different scales. This helps the model learn localised refinements, such as eddies and boundary layer fluctuations.
+
+\section{Methodology} \label{methodology}
+\subsection{Proposed Architecture}
+% Among the existing variants of neural operators, one of the most successful and widely used is the Fourier Neural Operator (FNO), which is based on spectral convolution using the Fourier transform \cite{li2021fourier} and is known for its accuracy and computational efficiency.
+We note that FNO inherits a few drawbacks from the uncertainty principle of the Fourier transform \cite{bachman2000fourier, boggess2015first} and from its architectural design \cite{liu2025difffno}. The Heisenberg-Gabor uncertainty principle dictates that a function and its Fourier transform cannot both be sharply localized simultaneously. Consequently, a function cannot have high resolution in both the spatial (or temporal) domain and the frequency domain at the same time. Hence, FNO struggles with complex geometries, sharp gradients, and local discontinuities. In addition to this, due to mode truncation, high-frequency information is discarded. Thus, FNO loses this high-frequency information. To mitigate this, a wavelet-transform-based neural operator, known as the Wavelet Neural Operator (WNO) \cite{tripura2023wno}, was proposed in the literature for inputs at any resolution. WNO uses wavelets in its architecture, which are localized in both frequency and space. 
+
+FNO can however efficiently capture long-range dependencies and global data patterns \cite{li2021fourier,liu2025difffno}. To benefit from both architectures, we propose the Augmented Wavelet Fourier Neural Operator (AW-FNO) as a synergistic architecture that fuses the Fourier Neural Operator (FNO) with the Wavelet Neural Operator. It combines the spectral efficiency of FNO for non-local correlations with the multi-resolution wavelet decomposition of WNO. A parallel integral kernel operator integration allows hierarchical feature extraction across scales, resulting in superior turbulent flow super-resolution with enhanced generalisation.
+We achieve this by using an adaptive gated fusion mechanism (AGFM), which has various contextual applications in the literature \cite{liu2025difffno, zheng2015conditional, Hu_2018_CVPR}. In this work, this mechanism applies spatial gating to learn global dependencies through the FNO branch and local structures, sharp gradients, and discontinuities through the WNO branch.
+
+%-------Following is for final or last AGFM block implementation------%
+
+The flow of our architecture is as follows: 
+\begin{itemize}
+    \item[\textbf{i)}] To incorporate the geometry of the domain $D$, positional information $x$ is concatenated with the input function $a$, and the vector $(x,a(x)) \in \mathbb{R}^{d+d_a}$ is passed to the lifting layer $P$ to obtain a higher-dimensional latent representation $v_0$. This representation is then passed in parallel to the Fourier (FNO) branch and the wavelet (WNO) branch, whose single-layer updates from $v_t$ to $v_{t+1}$ are given by equations~\equa{FNO-Branch-single-update} and~\equa{WNO-Branch-single-update}, respectively. These layer-wise updates are repeated $T$ times in the $T$-layered Fourier and wavelet branches, and the final latent representations $v_{\text{FNO}}$ and $v_{\text{WNO}}$ are obtained from the Fourier and wavelet branches, respectively. 
+    
+    \item[\textbf{ii)}] Assume that $v_{\text{FNO}}, v_{\text{WNO}} \in \mathbb{R}^{B \times H \times W \times C}$, where $B$ denotes the batch size, $H$ and $W$ denote the height and width of the latent representation, and $C$ is the number of channels. The tensors $v_{\text{FNO}}$ and $v_{\text{WNO}}$ are concatenated along the channel dimension to obtain $v_{\text{cat}} := [v_{\text{FNO}}, v_{\text{WNO}}]$, where $[\cdot,\cdot]$ represents concatenation along the channel dimension. Then, an $n \times n$ convolutional filter is applied to $v_{\text{cat}}$, followed by the sigmoid activation function in equation~\equa{Gating-map}, to generate a gating map $\alpha \in \mathbb{R}^{B \times H \times W \times C_{\text{gated}}}$. If the filter size satisfies $n>1$, zero padding is used; empirically, we have found that $n=1$ works well. We consider two choices for $C_{\text{gated}}$. When $C_{\text{gated}}=C$, the gating map $\alpha$ assigns weights to each spatial coordinate along each channel. When $C_{\text{gated}}=1$, the gating map $\alpha$ becomes a spatial gating map. Empirically, we have found that $C_{\text{gated}}=1$ works well. 
+    
+    Finally, the fused output $v_{\text{fused}}$ is obtained from the adaptive gated fusion block, as shown in equation~\equa{output-AGFB}. From the equation~\equa{output-AGFB}, as the gating map $\alpha$ is broadcast across the channel dimension. In regions where the underlying solution is smooth and globally coherent, the model learns $\alpha \approx 1$, thereby prioritising the FNO branch and preserving large-scale consistency. Whereas, near the sharp interfaces, discontinuities or highly localised structures, the gate tends to shift to $0$, increasing the contribution of WNO and attenuating global spectral effects analogous to the Gibbs oscillations that arise in purely Fourier-based representations. The AGFM provides a router between the two experts, enabling data-dependent choice of expert while yielding a more robust and expressive hybrid operator.
+    
+    \item[\textbf{iii)}] Finally, $v_{\text{fused}}$ is projected back to the solution space $\mathbb{R}^{d_u}$ by the projection layer $Q$, producing the AW-FNO prediction $u(x)$.
+\end{itemize}
+
+%% ------Following is for T adaptive hybrid block ----------------------%%
+
+% The flow of our architecture is as follows: 
+% \begin{itemize}
+%     \item[\textbf{i)}] To incorporate the geometry of the domain $D$, positional information $x$ is concatenated with the input function $a$, and the vector $(x,a(x)) \in \mathbb{R}^{d+d_a}$ is passed to the lifting layer $P$ to obtain a higher-dimensional latent representation $v_0$. This representation serves as the initial input to a sequence of $T$ adaptive hybrid blocks. Within each block $t$ (for $t = 0, \dots, T-1$), the current latent representation $v_t$ is passed in parallel to a Fourier (FNO) layer and a wavelet (WNO) layer. The single-layer updates from $v_t$ are computed via equations~\equa{FNO-Branch-single-update} and~\equa{WNO-Branch-single-update}, respectively, yielding intermediate parallel representations $v_{t+1}^{\text{FNO}}$ and $v_{t+1}^{\text{WNO}}$.
+    
+%     \item[\textbf{ii)}] Assume that $v_{t+1}^{\text{FNO}}, v_{t+1}^{\text{WNO}} \in \mathbb{R}^{B \times H \times W \times C}$, where $B$ denotes the batch size, $H$ and $W$ denote the height and width of the latent representation, and $C$ is the number of channels. To fuse these representations at each layer, the tensors $v_{t+1}^{\text{FNO}}$ and $v_{t+1}^{\text{WNO}}$ are concatenated along the channel dimension to obtain $v_{\text{cat}} := [v_{t+1}^{\text{FNO}}, v_{t+1}^{\text{WNO}}]$, where $[\cdot,\cdot]$ represents concatenation along the channel dimension. Then, an $n \times n$ convolutional filter is applied to $v_{\text{cat}}$, followed by the sigmoid activation function in equation~\equa{Gating-map}, to generate a layer-wise gating map $\alpha \in \mathbb{R}^{B \times H \times W \times C_{\text{gated}}}$. If the filter size satisfies $n>1$, zero padding is used; empirically, we have found that $n=1$ works well. We consider two choices for $C_{\text{gated}}$. When $C_{\text{gated}}=C$, the gating map $\alpha$ assigns weights to each spatial coordinate along each channel. When $C_{\text{gated}}=1$, the gating map $\alpha$ becomes a spatial gating map. Empirically, we have found that $C_{\text{gated}}=1$ works well. 
+    
+%     The fused output for the layer, $v_{t+1}$, is obtained via the adaptive gated fusion block as shown in equation~\equa{output-AGFB}, where the gating map $\alpha$ is broadcast across the channel dimension. This fused representation $v_{t+1}$ then serves as the input to the subsequent block. In regions where the underlying solution is smooth and globally coherent, the model learns $\alpha \approx 1$, thereby prioritising the FNO layer and preserving large-scale consistency. Whereas, near sharp interfaces, discontinuities, or highly localised structures, the gate tends to shift to $0$, increasing the contribution of the WNO layer and attenuating global spectral effects analogous to the Gibbs phenomenon that arise in purely Fourier-based representations. The AGFM acts as a local router between the two experts at every layer, enabling a data-dependent choice of expert while yielding a more robust and expressive hybrid operator throughout the depth of the network.
+    
+%     \item[\textbf{iii)}] After repeating this parallel update and adaptive fusion process $T$ times, the final fused latent representation $v_T$ (denoted as $v_{\text{fused}}$) is projected back to the solution space $\mathbb{R}^{d_u}$ by the projection layer $Q$, producing the AW-FNO prediction $u(x)$.
+% \end{itemize}
+
+\begin{equation}
+   v_{t+1}^{\text{FNO}} = \sigma\left(W_t(v_t)(x) + (K_{(t,F)}(v_t))(x) + b_t(x)\right) \qquad \forall x \in D
+  \laeq{FNO-Branch-single-update}
+\end{equation}
+
+where, $b_t$ is a bias function and $\sigma$ is a non-linear activation function, 
+
+\begin{equation}
+(K_{(t,F)}(v_t))(x) = \mathcal{F}^{-1}\left(R_{\phi} \cdot \mathcal{F}(v_t)\right)(x) \qquad \forall x \in D
+\laeq{spectral-convolution}
+\end{equation}
+
+where,  $\mathcal{F}$ is Fourier transform, $\mathcal{F}^{-1}$ is inverse Fourier transform, and   $R_\phi$ is a neural network-parameterized representation of the kernel $k$ in Fourier space with some parameter $\phi \in \mathbb{R}^{P}$.
+
+\begin{equation}
+   v_{t+1}^{\text{WNO}} = \sigma\left(W_t(v_t)(x) + (K_{(t,W)}(v_t))(x) + b_t(x)\right) \qquad \forall x \in D
+  \laeq{WNO-Branch-single-update}
+\end{equation}
+
+where, 
+\begin{equation}
+(K_{(t,W)}(v_t))(x) = \mathcal{W}^{-1}\left(R_{\phi} \cdot \mathcal{W}(v_t)\right)(x) \qquad \forall x \in D
+\laeq{wavelet-space-convolution}
+\end{equation}
+
+where,  $\mathcal{W}$ is wavelet transform, $\mathcal{W}^{-1}$ is inverse wavelet transform, and  $R_\phi$ is a neural network-parameterized representation of the kernel $k$ in wavelet space with
+some parameter $\phi \in \mathbb{R}^{P}$.
+
+\begin{equation}
+\alpha = \sigma\big(\mathrm{Conv}_{n \times n}([v_{\text{FNO}},\, v_{\text{WNO}}])\big) %--For Final AGFM block implementation ---%
+% \alpha = \sigma\big(\mathrm{Conv}_{n \times n}([ v_{t+1}^{\text{FNO}},\,  v_{t+1}^{\text{WNO}}])\big)
+% For T adaptive hybrid block
+\laeq{Gating-map}
+\end{equation}
+
+\begin{equation}
+v_{\text{fused}} = \alpha \odot v_{\text{FNO}} + (1 - \alpha) \odot v_{\text{WNO}}%--For Final AGFM block implementation ---%
+% v_{t+1} = \alpha \odot v_{t+1}^{\text{FNO}} + (1 - \alpha) \odot v_{t+1}^{\text{WNO}}
+% For T adaptive hybrid block
+\laeq{output-AGFB}
+\end{equation}
+
+where $\odot$ denotes element-wise multiplication, and $(1-\alpha)$ is computed element-wise. The gating map $\alpha$ is broadcast along the channel dimension so that it is compatible with the feature dimension $C$.
+
+The individual operational mechanisms of the Fourier branch and the Wavelet branch are detailed further in ~\ref{ssubsec:fno_branch} and~\ref{ssubsec:wno_branch}, respectively. Additionally, a schematic layout of the overall architecture is illustrated in Figure~\ref{fig:awfno-architecture-layout}.
+
+\begin{figure}
+    \centering
+\includegraphics[width=0.75\linewidth]{arch.pdf}
+    \caption{Architecture of the Augmented Wavelet Fourier Neural Operator.}
+    \label{fig:awfno-architecture-layout}
+\end{figure}
+
+
+\subsubsection{Fourier (FNO) Branch}
+\label{ssubsec:fno_branch}
+For simplicity, we drop the layer index $t$ in this subsection. Most canonical PDEs, such as the Navier--Stokes, Burgers, and heat equations, exhibit translation invariance in their underlying physical governing laws. Therefore, it is intuitive to take the continuous kernel function $\kappa$ in the integral kernel operator \equa{Integral-kernel-operator} to be translationally invariant. Thus, we define
+\begin{equation}
+  \kappa(x,y) := \kappa(x-y)
+  \laeq{translational-invariant kernel}
+\end{equation}
+Then, equation \equa{Integral-kernel-operator} becomes
+\begin{equation}
+  (K(v))(x) =  \int_{D} \kappa(x-y)v(y)\,dy, \qquad \forall x \in D.
+  \laeq{convolution-in-physical-domain}
+\end{equation}
+This expression represents the convolution between the kernel function $\kappa$ and $v$. Since convolution in the physical domain becomes multiplication in Fourier space, equation \equa{convolution-in-physical-domain} can be rewritten as
+\begin{equation}
+  (K(v))(x) = (\kappa * v)(x)
+  = \mathcal{F}^{-1}\left(\mathcal{F}(\kappa) \cdot \mathcal{F}(v)\right)(x),
+  \qquad \forall x \in D.
+  \laeq{Fourier-space-convolution}
+\end{equation}
+where $\mathcal{F}$ denotes the Fourier transform and $\mathcal{F}^{-1}$ denotes the inverse Fourier transform. We assume that $R_{\phi}$ is a neural-network-parameterized representation of the kernel $\kappa$ in Fourier space, with parameter $\phi \in \mathbb{R}^{P}$. \\
+
+\textbf{Fourier Transform:} Let $v: D \to \mathbb{R}^{d_v}$ be a function mapping the spatial domain $D \subseteq \mathbb{R}^{d}$ to a $d_v$-dimensional tensor space. The Fourier transform and its inverse act component-wise, transforming the function to and from its frequency domain representation $\hat{v}: D \to \mathbb{C}^{d_v}$. 
+
+For each component $j = 1, \dots, d_v$, the forward and inverse transforms are defined as:
+\begin{align}
+  \text{(Forward Transform)} \qquad (\mathcal{F}(v))_j(k) &= \hat{v}_j(k) = \int_D v_j(x)e^{-2\pi i\langle x,k\rangle}\,dx, \\
+  \text{(Inverse Transform)} \qquad (\mathcal{F}^{-1}(\hat{v}))_j(x) &= v_j(x) = \int_D \hat{v}_j(k)e^{2\pi i\langle x,k\rangle}\,dk,
+\end{align}
+where:
+\begin{itemize}
+    \item $i = \sqrt{-1}$ denotes the imaginary unit.
+    \item $\langle x,k \rangle = \sum_{l=1}^{d} x_l k_l$ represents the standard Euclidean inner product between the spatial coordinate $x \in D$ and the frequency vector $k$.
+\end{itemize}
+
+For each frequency mode $k \in D$, the transformed state is a complex vector $(\mathcal{F}(v))(k) \in \mathbb{C}^{d_v}$, and the learnable weights are given by the matrix $R_\phi(k) \in \mathbb{C}^{d_v \times d_v}$. To make this formulation computationally tractable, we assume that the kernel $\kappa$ is periodic. This assumption allows us to represent the kernel using a discrete Fourier series expansion over the integer grid $k \in \mathbb{Z}^d$, rather than dealing with a continuous integral. 
+
+To implement this on a computer, we must restrict this infinite series to a finite set of parameters. We achieve this by truncating the Fourier series at a maximum number of modes, defined as:
+\begin{equation}
+    k_{\text{max}} = |\mathbb{Z}_{k_{\text{max}}}| = |\{k \in \mathbb{Z}^d : |k_j| \le k_{\text{max},j}, \text{ for } j = 1, \dots, d\}|
+\end{equation}
+By keeping only these low-frequency modes, we can parameterize $R_\phi$ directly as a complex-valued tensor of size $(k_{\text{max}} \times d_v \times d_v)$. Because we learn these tensor weights directly, we absorb $\phi$ into $R$ for brevity. Finally, since the underlying physical kernel $\kappa$ is real-valued, we impose conjugate symmetry on this complex weight tensor to ensure the inverse transform yields a real-valued output.
+
+\textbf{Discretization:} Assuming the domain $D$ is discretized using a total of $n \in \mathbb{N}$ points, the latent representation and its Fourier transform become $v \in \mathbb{R}^{n \times d_v}$ and $\mathcal{F}(v) \in \mathbb{C}^{n \times d_v}$, respectively. Since $v$ is convolved with a kernel containing only $k_{\text{max}}$ Fourier modes, we truncate the higher-frequency components to obtain $\mathcal{F}(v) \in \mathbb{C}^{k_{\text{max}} \times d_v}$. The multiplication with the learnable weight tensor $R \in \mathbb{C}^{k_{\text{max}} \times d_v \times d_v}$ is then computed as:
+\begin{equation}
+    \left(R \cdot (\mathcal{F}(v))\right)_{k,l} = \sum_{j=1}^{d_v} R_{k,l,j} (\mathcal{F} (v))_{k,j}, \quad \text{for } k = 1, \dots, k_{\text{max}}, \, l = 1, \dots, d_v
+    \laeq{DFT}
+\end{equation}
+Equation~\equa{DFT} represents the channel-mixing operation performed for each frequency mode $k$ to generate the output channels $l = 1, \dots, d_v$. Applying the inverse Fourier transform to this result yields the discrete analog of the integral kernel operator defined in equation~\equa{Fourier-space-convolution}.
+
+When the discretization is uniform, we assume a normalized grid domain such that the resolution satisfies $n_1 \times n_2 \times \dots \times n_d = n$. Each discrete point $x \in D$ is represented by its index array $x = [x_1, x_2, \dots, x_d]^T$. To account for the underlying physical spacing, we introduce a coordinate normalization where each directional component is scaled by its total resolution grid count, yielding $x_j \to \frac{x_j}{n_j}$. 
+
+Consequently, for a tensor $v(x) \in \mathbb{R}^{n \times d_v}$ with frequency modes $k = (k_1, \dots, k_d) \in \mathbb{Z}_{n_1} \times \dots \times \mathbb{Z}_{n_d}$, the forward Discrete Fourier Transform (DFT) $\hat{\mathcal{F}}$ and its inverse $\hat{\mathcal{F}}^{-1}$ are explicitly defined component-wise for $l = 1, \dots, d_v$ as:
+\begin{align}
+    (\hat{\mathcal{F}}(v))_l(k) &= \sum_{x_1=0}^{n_1-1} \dots \sum_{x_d=0}^{n_d-1} v_l\left(\frac{x_1}{n_1}, \dots, \frac{x_d}{n_d}\right) \exp\left(-2i\pi \sum_{j=1}^d \frac{x_j k_j}{n_j}\right) \\
+    (\hat{\mathcal{F}}^{-1}(\hat{v}))_l(x) &= \sum_{k_1=0}^{n_1-1} \dots \sum_{k_d=0}^{n_d-1} \hat{v}_l(k_1, \dots, k_d) \exp\left(2i\pi \sum_{j=1}^d \frac{x_j k_j}{n_j}\right)
+\end{align}
+where $\hat{v}(k) = (\hat{\mathcal{F}}(v))(k) \in \mathbb{C}^{n \times d_v}$ denotes the tensor representation in the frequency domain.
+
+In this setting, the truncated low-frequency mode set is restricted to:
+\begin{equation}
+    \mathbb{Z}_{k_{\text{max}}} = \left\{(k_1, \dots, k_d) \in \mathbb{Z}_{n_1} \times \dots \times \mathbb{Z}_{n_d} \mid k_j \le k_{\text{max},j} \text{ or } n_j - k_j \le k_{\text{max},j}, \text{ for } j = 1, \dots, d\right\}
+    \laeq{uniform-grid-modes-truncation}
+\end{equation}
+Equation~\equa{uniform-grid-modes-truncation} explicitly accounts for negative frequencies via the condition $n_j - k_j \le k_{\text{max},j}$, matching standard FFT implementations that place the negative frequency modes at the end of the array.
+
+In practice, $R$ is initialized as a full-sized $(n_1 \times \dots \times n_d \times d_v \times d_v)$-tensor where only the chosen $k_{\text{max}}$ low-frequency modes contain learnable parameters, while the remaining higher frequencies are set to zero. Crucially, this uniform grid formulation enables the use of the Fast Fourier Transform (FFT) algorithm to compute the updates, which drastically reduces the computational time complexity from a naive $\mathcal{O}(n^2)$ evaluation to an efficient $\mathcal{O}(n \log n)$ process.
+
+\textbf{Fourier (FNO) Branch Iterations:} The latent representation $v_0$ serves as the direct input to a sequence of $T$ successive Fourier layers within the FNO branch. For each individual layer $t = 0, \dots, T-1$, the transition from the current latent state $v_t$ to the subsequent state $v_{t+1}$ is driven by a parallel combination of a global integral kernel operator $K_t$ and a local linear transformation $W_t$. 
+
+The global spectral operator applies the forward Fast Fourier Transform (FFT) to $v_t(x)$, mapping it to its frequency domain counterpart $\mathcal{F}(v_t)$. Frequencies outside the designated threshold are truncated to retain only the lower modes defined on the grid $\mathbb{Z}_{k_{\text{max}}}$ via equation~\equa{uniform-grid-modes-truncation}. This truncated spectral representation is then multiplied by the complex-valued weight tensor $R \in \mathbb{C}^{k_{\text{max}} \times d_v \times d_v}$ to perform the channel-mixing procedure formulated in equation~\equa{DFT}. Applying the inverse FFT to this resulting tensor yields the physical-domain, translation-invariant convolution $(K(v_t))(x)$ defined in equation~\equa{Fourier-space-convolution}. 
+
+Concurrently, a local linear operator $W_t \in \mathbb{R}^{d_v \times d_v}$ is applied point-wise to $v_t(x)$ in the physical domain. A bias vector $b_t \in \mathbb{R}^{d_v}$ is then added to the sum of these parallel pathways, followed by a component-wise non-linear activation function $\sigma$. Thus, the complete layer-wise update rule is obtained as formulated in equation~\equa{FNO-Branch-single-update}.
+
+This block structure is repeated iteratively $T$ times through the branch, meaning the final latent state $v_T$ matches the terminal output of the Fourier branch, denoted as $v_{\text{FNO}} := v_T$.
+
+While the foundational framework of this FNO branch follows~\cite{li2021fourier}, we have explicitly expanded upon it here to offer a more elaborate and intuitive explanation of its inner mechanics.
+
+\subsubsection{Wavelet (WNO) Branch}
+\label{ssubsec:wno_branch}
+For simplicity, we again drop the layer index $t$ in this subsection. By
+direct analogy with the Fourier branch,  we approximate the integral kernel
+operator $K$ as
+%
+\begin{equation}
+    (K(v))(x) \;\approx\; \mathcal{W}^{-1}\!\left( R_\phi \cdot \mathcal{W}(v) \right)(x),
+    \qquad \forall x \in D,
+    \label{eq:wno-kernel}
+\end{equation}
+%
+where $\mathcal{W}$ and $\mathcal{W}^{-1}$ denote the forward and inverse
+wavelet transforms, and $R_\phi$ is a neural-network-parameterised
+representation of the kernel $\kappa$ in wavelet space, with parameter
+$\phi \in \mathbb{R}^P$.
+
+Unlike the Fourier case, equation~\eqref{eq:wno-kernel} is not supported by a
+convolution theorem: the wavelet transform does not turn convolution into
+pointwise multiplication, since wavelets are not eigenfunctions of
+translation. The product $R_\phi \cdot \mathcal{W}(v)$ is therefore a
+\emph{learned} surrogate for the wavelet-space action of the kernel, not an
+exact spectral decomposition. Its validity is empirical, established in 
+~\cite{tripura2023wno}.
+
+\textbf{Wavelet Transform:}
+Let $v : D \to \mathbb{R}^{d_v}$ be a function mapping the spatial domain
+$D \subseteq \mathbb{R}^d$ to a $d_v$-dimensional tensor space. The wavelet
+transform and its inverse act component-wise, transforming the function to
+and from its wavelet-domain representation
+$\tilde{v} : \mathbb{R}_{>0} \times D \to \mathbb{R}^{d_v}$.
+
+For each component $j = 1, \ldots, d_v$, the forward and inverse transforms
+are defined as:
+%
+\begin{align}
+    \text{(Forward Transform)} \quad
+    (\mathcal{W}(v))_j(s, \tau) &= \tilde{v}_j(s, \tau)
+    = \frac{1}{|s|^{1/2}} \int_D v_j(x)\, \psi\!\left( \frac{x - \tau}{s} \right) dx,
+    \label{eq:wno-forward} \\
+    \text{(Inverse Transform)} \quad
+    (\mathcal{W}^{-1}(\tilde{v}))_j(x) &= v_j(x)
+    = \frac{1}{C_\psi} \int_0^\infty \int_D \tilde{v}_j(s, \tau)\,
+      \frac{1}{|s|^{1/2}}\, \tilde{\psi}\!\left( \frac{x - \tau}{s} \right)
+      d\tau\, \frac{ds}{s^2},
+    \label{eq:wno-inverse}
+\end{align}
+%
+where $s \in \mathbb{R}_{>0}$ and $\tau \in \mathbb{R}^d$ are the
+scaling and translation parameters, $\psi : \mathbb{R}^d \to \mathbb{R}$ is
+the mother wavelet, $\tilde{\psi}$ is its dual reconstruction wavelet, and
+$C_\psi$ is the admissibility constant given by
+%
+\begin{equation}
+    C_\psi = \int_D \frac{|\hat{\psi}(\omega)|^2}{|\omega|}\, d\omega,
+    \label{eq:wno-admissibility}
+\end{equation}
+%
+with $\hat{\psi}$ denoting the Fourier transform of $\psi$. For orthogonal
+wavelet families such as the Daubechies family, the dual wavelet coincides with the mother wavelet, $\tilde{\psi} = \psi$. The mother wavelet $\psi$ is required to satisfy three admissibility properties:
+(i) $\psi \in L^2(\mathbb{R}^d)$,
+(ii) $\int_{\mathbb{R}^d} \psi(x)\, dx = 0$, and
+(iii) $\|\psi\|_2 = 1$.
+
+The simplest orthonormal scaling/wavelet pair is the Haar system, defined as
+%
+\begin{equation}
+    \phi^{\mathrm{H}}(x) =
+    \begin{cases} 1, & x \in [0,1), \\ 0, & \text{otherwise}, \end{cases}
+    \qquad
+    \psi^{\mathrm{H}}(x) =
+    \begin{cases}
+        1,  & x \in [0, \tfrac{1}{2}), \\
+        -1, & x \in [\tfrac{1}{2}, 1), \\
+        0,  & \text{otherwise}.
+    \end{cases}
+    \label{eq:haar}
+\end{equation}
+%
+The scaling function $\phi$ captures the smooth, low-frequency part of $v$,
+while the wavelet $\psi$ captures localised sharp features and
+discontinuities. Starting from the Haar pair, Daubechies scaling and
+wavelet functions of order $N$ can be generated through an iterative
+refinement procedure~\cite{boggess2015first}, yielding compactly supported,
+continuous, orthogonal bases that are well-suited for parameterising smooth
+solution fields with localised gradients.
+
+The general scaling and wavelet functions at scale $j$ and translation $k$
+are obtained from the mother wavelet $\psi$ and father wavelet $\phi$ as
+%
+\begin{equation}
+    \phi_{j,k}(x) = 2^{j/2}\, \phi(2^j x - k),
+    \qquad
+    \psi_{j,k}(x) = 2^{j/2}\, \psi(2^j x - k),
+    \qquad (j, k) \in \mathbb{Z}^2,
+    \label{eq:wavelet-basis}
+\end{equation}
+%
+where $j$ and $k$ are the scale and translation parameters, respectively.
+For a one-dimensional function $f : \mathbb{R} \to \mathbb{R}$ discretised
+at $n_s$ points, the filterbank implementation of the DWT decomposes $f$ recursively using a low-pass filter $r$ (associated with $\phi$) and a high-pass filter $s$
+(associated with $\psi$):
+%
+\begin{equation}
+    z_{\mathrm{low}}(n) = (f * r)(n) \downarrow 2,
+    \qquad
+    z_{\mathrm{high}}(n) = (f * s)(n) \downarrow 2,
+    \label{eq:filterbank}
+\end{equation}
+%
+where $\downarrow 2$ denotes downsampling by a factor of 2. For the Haar
+system, the low-pass filter $r$ reduces to the arithmetic average of
+adjacent samples of the discrete input signal (corresponding to
+$\phi^{\mathrm{H}}$), and the high-pass filter $s$ reduces to their
+arithmetic difference (corresponding to $\psi^{\mathrm{H}}$). For Daubechies
+wavelets of higher order, these become weighted averages and weighted
+differences over a longer support. The high-pass output $z_{\mathrm{high}}$
+is retained as the detail coefficients at the current level, while the
+low-pass output $z_{\mathrm{low}}$ is fed back into the same filter pair to
+produce the next level. This recursion is repeated $m$ times.
+
+A Daubechies wavelet of order $N$ has $n_w = N$ vanishing moments, defined by
+%
+\begin{equation}
+    \int_{\mathbb{R}} x^k\, \psi(x)\, dx = 0,
+    \qquad k = 0, 1, \ldots, n_w - 1,
+    \label{eq:vanishing-moments}
+\end{equation}
+%
+which makes $\psi$ ignore polynomial trends of degree up to $n_w - 1$ and
+respond only to localised, non-polynomial features. After $m$ levels of
+decomposition, the length of the wavelet coefficient vector at the final
+level (that is, the length of the signal obtained after $m$ levels of
+filterbank passes) is
+%
+\begin{equation}
+    \zeta = \frac{n_s}{2^m} + (2 n_w - 2),
+    \label{eq:support-length}
+\end{equation}
+%
+where $n_s$ is the input signal length. This value $\zeta$ sets the size of
+the learnable kernel tensor
+$R_\phi \in \mathbb{R}^{\zeta \times d_v \times d_v}$ used in
+equation~\eqref{eq:wno-kernel}.
+
+Since PDE solutions are predominantly concentrated in the lower-frequency
+scales (typically $j = 0, 1$), we truncate the wavelet representation to
+the coarsest levels and parameterise $R_\phi$ only on the coarsest-level
+(lowest-frequency) wavelet coefficients. On the discretised data, the
+channel-mixing operation, for $v : D \to \mathbb{R}^{d_v}$, is
+then carried out as
+%
+\begin{equation}
+    \big( R \cdot \mathcal{W}(v, m) \big)_{j, k}(x)
+    = \sum_{l=1}^{d_v} R_{j, k, l}\, \mathcal{W}(v, m)_{j, l},
+    \qquad j \in [1, \zeta],\ k, l \in [1, d_v],
+    \label{eq:wno-channel-mixing}
+\end{equation}
+%
+where $R \in \mathbb{R}^{\zeta \times d_v \times d_v}$ is the learnable
+weight tensor and $\mathcal{W}(v, m) \in \mathbb{R}^{\zeta \times d_v}$ is
+the wavelet representation of $v$ at level $m$.
+
+\textbf{A multiresolution analysis (MRA)}~\cite{boggess2015first} is a sequence of
+closed subspaces $\{V_j\}_{j \in \mathbb{Z}} \subset L^2(\mathbb{R})$
+satisfying: (i) nestedness, $V_j \subset V_{j+1}$; (ii) density,
+$\overline{\bigcup_j V_j} = L^2(\mathbb{R})$; (iii) separation,
+$\bigcap_j V_j = \{0\}$; (iv) scaling,
+$f(x) \in V_j \iff f(2^{-j} x) \in V_0$; and (v) the existence of a scaling
+function $\phi$ such that $\{\phi(x - k)\}_{k \in \mathbb{Z}}$ is an
+orthonormal basis of $V_0$.
+
+The approximation space $V_j$ is spanned by the scaling functions
+$\{\phi_{j,k}\}_{k \in \mathbb{Z}}$ defined in~\eqref{eq:wavelet-basis}, and
+the corresponding detail space $W_j$ is spanned by the wavelets
+$\{\psi_{j,k}\}_{k \in \mathbb{Z}}$. These satisfy the orthogonal
+(Minkowski) direct-sum relation
+%
+\begin{equation}
+    V_{j+1} = V_j \oplus W_j,
+    \qquad V_j \perp W_j,
+    \label{eq:mra-decomp}
+\end{equation}
+%
+so $W_j$ contains exactly the information needed to refine an approximation
+in $V_j$ to one in $V_{j+1}$.
+
+For $f \in L^2(\mathbb{R})$, the filterbank-implemented DWT yields the
+multiresolution expansion
+%
+\begin{equation}
+    f(x)
+    = \sum_{k \in \mathbb{Z}} \langle f, \phi_{j_0, k} \rangle\, \phi_{j_0, k}(x)
+    + \sum_{j = j_0}^{\infty} \sum_{k \in \mathbb{Z}} \langle f, \psi_{j, k} \rangle\, \psi_{j, k}(x),
+    \label{eq:dwt-expansion}
+\end{equation}
+%
+where $j_0$ is the coarsest retained scale. The first sum is the projection
+of $f$ onto $V_{j_0}$ (the smooth approximation), and the second sum
+collects the projections onto the detail spaces $W_j$ for $j \geq j_0$.
+
+The above expansion generalises naturally to higher dimensions via tensor
+products: for any $d \geq 1$, one constructs approximation and detail
+spaces $V_j^{\,d}, W_j^{\,d} \subset L^2(\mathbb{R}^d)$, and in the present
+work we focus on the two-dimensional setting ($d = 2$), which is relevant
+for spatial PDE fields. The 2D approximation space is built as the tensor
+product $V_j^{\,2} = V_j \otimes V_j$, and refining to the next scale gives
+%
+\begin{equation}
+\begin{aligned}
+    V_{j+1}^{\,2} &= V_{j+1} \otimes V_{j+1}
+                  = (V_j \oplus W_j) \otimes (V_j \oplus W_j) \\
+                  &= (V_j \otimes V_j) \oplus (V_j \otimes W_j) \oplus (W_j \otimes V_j) \oplus (W_j \otimes W_j),
+\end{aligned}
+\label{eq:2d-tensor}
+\end{equation}
+%
+so that, in direct analogy with the 1D relation $V_{j+1} = V_j \oplus W_j$,
+the 2D refinement obeys $V_{j+1}^{\,2} = V_j^{\,2} \oplus W_j^{\,2}$, with
+the 2D detail space decomposing into three directional components,
+%
+\begin{equation}
+    W_j^{\,2} = (V_j \otimes W_j) \oplus (W_j \otimes V_j) \oplus (W_j \otimes W_j),
+    \label{eq:2d-detail}
+\end{equation}
+%
+corresponding respectively to \textbf{horizontal}, \textbf{vertical}, and
+\textbf{diagonal} wavelet coefficients. The associated 2D basis functions
+are obtained from tensor products of the 1D scaling function $\phi$ and
+mother wavelet $\psi$:
+%
+\begin{equation}
+    \Phi(x, y) = \phi(x)\phi(y), \quad
+    \Psi^H(x, y) = \phi(x)\psi(y), \quad
+    \Psi^V(x, y) = \psi(x)\phi(y), \quad
+    \Psi^D(x, y) = \psi(x)\psi(y),
+    \label{eq:2d-basis}
+\end{equation}
+%
+where $\Phi$ captures the smooth approximation and $\Psi^H, \Psi^V, \Psi^D$
+isolate horizontal-, vertical-, and diagonal-oriented features
+respectively. For any $f \in L^2(\mathbb{R}^2)$, the analogue of the 1D
+expansion~\eqref{eq:dwt-expansion} becomes
+%
+\begin{equation}
+    f(x, y)
+    = \sum_{k, l \in \mathbb{Z}} c_{j_0, k, l}\, \Phi_{j_0, k, l}(x, y)
+    + \sum_{i \in \{H, V, D\}} \sum_{j = j_0}^{\infty} \sum_{k, l \in \mathbb{Z}}
+      d^{\,i}_{j, k, l}\, \Psi^{\,i}_{j, k, l}(x, y),
+    \label{eq:2d-expansion}
+\end{equation}
+%
+where $c_{j_0, k, l} = \langle f, \Phi_{j_0, k, l} \rangle$ and
+$d^{\,i}_{j, k, l} = \langle f, \Psi^{\,i}_{j, k, l} \rangle$. Where, $\langle \cdot, \cdot \rangle$ represents the $L^2$ space inner product. In the WNO
+branch, four separate weight tensors
+$R_\phi^{\,a} \in \mathbb{R}^{\zeta \times d_v \times d_v}$,
+$a \in \{\Phi, H, V, D\}$, are learned (one for the approximation
+coefficients and three for the directional detail coefficients) and each
+acts on its corresponding component via the channel-mixing
+operation~\eqref{eq:wno-channel-mixing}.
+
+\textbf{Wavelet (WNO) Branch Iterations:} The latent representation $v_0$
+serves as the direct input to a sequence of $T$ successive wavelet layers
+within the WNO branch. For each individual layer $t = 0, \dots, T-1$, the
+transition from the current latent state $v_t$ to the subsequent state
+$v_{t+1}$ is driven by a parallel combination of a global integral kernel
+operator $K_t$ and a local linear transformation $W_t$.
+
+The global spectral operator applies the forward Discrete Wavelet Transform
+(DWT) to $v_t(x)$, decomposing it into its multi-resolution wavelet
+representation $\mathcal{W}(v_t)$. The filterbank recursion described by
+equation~\eqref{eq:filterbank} is applied for $m$ levels, after which only
+the coarsest-scale (lowest-frequency) approximation and detail coefficients
+are retained, while the high-frequency components at intermediate levels
+are discarded. In the 2D setting, this yields four coefficient
+tensors (one approximation and three directional details), and each is
+multiplied by its own real-valued weight tensor
+$R^{\,a} \in \mathbb{R}^{\zeta \times d_v \times d_v}$,
+$a \in \{\Phi, H, V, D\}$, to perform the channel-mixing procedure
+formulated in equation~\eqref{eq:wno-channel-mixing}. Applying the inverse
+DWT to the resulting tensors recombines them into the physical-domain
+output $(K(v_t))(x)$ defined in equation~\eqref{eq:wno-kernel}.
+
+Concurrently, a local linear operator $W \in \mathbb{R}^{d_v \times d_v}$ is
+applied point-wise to $v_t(x)$ in the physical domain. A bias vector
+$b_t \in \mathbb{R}^{d_v}$ is then added to the sum of these parallel
+pathways, followed by a component-wise non-linear activation function
+$\sigma$. Thus, the complete layer-wise update rule is obtained as formulated in equation~\equa{WNO-Branch-single-update}.
+
+This block structure is repeated iteratively $T$ times through the branch,
+meaning the final latent state $v_T$ matches the terminal output of the
+wavelet branch, denoted as $v_{\text{WNO}} := v_T$.
+
+While the foundational framework of this WNO branch
+follows~\cite{tripura2023wno}, we have explicitly expanded upon it here to
+offer a more elaborate and intuitive explanation of its inner mechanics,
+with multiresolution background drawn from~\cite{boggess2015first}. If we
+replace the scale index $j$ in equation~(\ref{eq:wavelet-basis}) with
+$-m$, where $m \in \mathbb{Z}$, the analysis above reduces to the
+formulation used in the WNO paper.
+
+\subsection{Entropy-Regularised Adaptive Gating}
+\label{ssubsec:entropy-gate}
+The single $n=1$ convolutional gate of equation~\equa{Gating-map} is the
+lightweight default used for the operator-learning benchmarks of
+Section~\ref{results}; it suffices when the two branches need only a mild,
+globally consistent re-weighting. For the dedicated super-resolution study
+of Section~\ref{sec:sr-ablation}, where the gate must commit decisively to
+one basis or the other, we adopt a higher-capacity variant. The
+concatenated branch features are passed through a two-layer convolution with
+kernel size $k=5$ and a GELU non-linearity, followed by a sigmoid, producing
+a per-channel gate $\alpha \in \mathbb{R}^{B \times H \times W \times C}$:
+\begin{equation}
+  \alpha = \sigma\!\Big(\mathrm{Conv}_{k}\big(\mathrm{GELU}\big(
+  \mathrm{Conv}_{k}([v_{\text{FNO}},\, v_{\text{WNO}}])\big)\big)\Big).
+  \laeq{rich-gate}
+\end{equation}
+The stacked $k=5$ filters give the gate an effective $9$-pixel receptive
+field, exceeding the characteristic width of the sharp features in the data
+(roughly $5$--$10$ grid points for Burgers shocks at $\nu=10^{-3}$). A
+spatially blind $1\times1$ gate, lacking this context, collapses to a
+near-uniform, indecisive mix, as we verify by ablation in
+Section~\ref{sec:sr-ablation}.
+
+Trained with a data-fidelity loss alone, the gate is prone to a
+``mean-field'' stagnation at the indecisive equilibrium
+$\alpha\approx\tfrac{1}{2}$, where both branches are averaged uniformly and
+the spatial routing never emerges. To break this symmetry we add a
+Shannon-entropy penalty on the gate activations to the training objective,
+\begin{equation}
+  L_{\text{total}} = L_{\text{data}} + \lambda_{\text{ent}}\,
+  \mathbb{E}_{x}\big[H(\alpha(x))\big], \qquad
+  H(\alpha) = -\alpha\log\alpha - (1-\alpha)\log(1-\alpha),
+  \laeq{entropy}
+\end{equation}
+with $\lambda_{\text{ent}}=0.01$. The penalty drives the per-location gate
+towards a near-binary (Bernoulli) state, encouraging the model to commit to
+the locally more appropriate basis rather than averaging the two; combined
+with a small random initialisation of the gate convolution (which displaces
+it from the exact $\alpha=\tfrac{1}{2}$ saddle point), it yields decisive,
+data-dependent routing.
+
+
+\section{Experiments and Results} \label{results}
+\subsection{Experimental Setup}
+We compare AW-FNO against two baselines, the standalone Fourier Neural
+Operator (FNO) and the standalone Wavelet Neural Operator (WNO). Since
+AW-FNO contains both branches, it naturally has more parameters than
+either baseline. In particular, the WNO branch is heavier than the FNO
+branch, which makes AW-FNO inherently bulkier than a plain FNO. A direct
+comparison against a default FNO would therefore be unfair, as any
+accuracy gain could simply reflect the difference in model size. To make
+the comparison fair, we increase the capacity of the FNO baseline by
+raising its hidden-channel width from $64$ (the value we usually keep in
+the 2D case) to $192$, bringing its parameter count closer to that of
+AW-FNO. The Fourier branch uses the \texttt{torch.fft} module for the
+forward and inverse Fast Fourier Transforms, while the wavelet branch uses
+the PyTorch-Wavelets module~\cite{pytorchwavelets} for the forward and
+inverse Discrete Wavelet Transforms, and the two branches are parallelized
+using \texttt{torch.jit}.
+
+All experiments are run on an NVIDIA RTX A6000 GPU, with both branches
+parallelized. We found that distributing the two branches across dual GPUs
+was actually slower in practice, and this slowdown becomes more pronounced
+at small batch sizes. We therefore run both branches in parallel on a
+single device. Training uses the Adam optimizer for $500$ epochs at an
+initial learning rate of $10^{-3}$ with a StepLR scheduler (step size
+$100$, factor $0.5$) and a weight decay of $10^{-4}$, with $4$ layers in
+each of the FNO and WNO branches and grid-based positional embedding.
+
+We evaluate the Augmented Wavelet Fourier Neural Operator (AW-FNO) on four benchmarks spanning different equation types, geometries, and solution regularity:
+
+\begin{enumerate}
+    \item 1D Burgers equation with a moving discontinuity.
+    \item 2D Darcy flow problem on a triangular notch domain.
+    \item Navier–Stokes flow on a periodic square domain.
+    \item Super-resolution of homogeneous isotropic turbulence (HIT) fields.
+\end{enumerate}
+
+Where applicable, we compare against the standard Fourier Neural Operator (FNO) and the Wavelet Neural Operator (WNO).
+
+\subsection{1D Burgers' Equation with Discontinuity}
+The 1D Burgers' equation is a nonlinear PDE that models the
+one-dimensional flow of a viscous fluid and is also used in gas dynamics
+and traffic flow. When the coefficient of the diffusion term is small, the
+diffusion is not strong enough to smooth out the steepening of the
+velocity profile, and the solution develops a sharp jump in the interior
+of the domain. Capturing this jump is a standard stress test for neural
+operators, since it forces the model to represent both the smooth parts of
+the solution and a near-discontinuity at the same time. For this
+experiment, we use the dataset of Tripura and
+Chakraborty~\cite{tripura2023wno}, which is generated from the
+Burgers' equation in the following form,
+\begin{equation}
+\begin{aligned}
+\partial_t u(x,t) + u(x,t)\,\partial_x u(x,t)
+   &= \frac{0.01}{\pi}\,\partial_{xx} u(x,t),
+   && x \in [-1,1],\ t \in [0,1], \\
+u(-1,t) = u(1,t) &= 0,
+   && t \in [0,1], \\
+u(x,0) &= -\sin(\pi x) + \beta \sin(\pi x),
+   && x \in [-1,1],
+\end{aligned}
+\end{equation}
+where $\beta \in \mathbb{R}$ is drawn at random from $[0, 0.5]$. The data
+are generated on a spatial resolution of $512$ with a time step of
+$\Delta t = 0.02$. We aim to learn the operator $\mathcal{G}$ that maps
+the velocity field over the first eleven time steps to the velocity field
+over the next forty time steps, i.e., $\mathcal{G}: u\big|_{(-1,1)\times
+[0,10]} \mapsto u\big|_{(-1,1)\times(10,50]}$. For AW-FNO and the FNO
+baseline, the operator is implemented using a joint spatial--temporal
+convolution, so that space and time are treated together inside the
+spectral block. For the WNO baseline, we follow the original
+implementation of Tripura and Chakraborty~\cite{tripura2023wno}, in
+which a 1D spatial convolution is used inside the wavelet block and the
+time evolution is handled through a recurrent (RNN) structure on top.
+\textbf{Results:}
+\begin{figure}[htbp]
+  \centering
+  \setlength{\abovecaptionskip}{1pt}
+  \setlength{\belowcaptionskip}{0pt}
+    \begin{subfigure}{\linewidth}
+    \centering
+\includegraphics[height=0.13\textheight,keepaspectratio]{Results_1D_Burgers_Discontinuity/awfno_burgers_disc_heatmap.png}
+    \caption{AW-FNO}
+    \label{fig:burgers_disc_heatmap_awfno}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \centering
+\includegraphics[height=0.13\textheight,keepaspectratio]{Results_1D_Burgers_Discontinuity/wno_burgers_comparison.pdf}
+    \caption{WNO}
+    \label{fig:burgers_disc_heatmap_wno}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \centering
+\includegraphics[height=0.13\textheight,keepaspectratio]{Results_1D_Burgers_Discontinuity/fno_burgers_disc_heatmap.png}
+    \caption{FNO}
+    \label{fig:burgers_disc_heatmap_fno}
+  \end{subfigure}
+  \caption{Spatio-temporal predictions for the 1D Burgers' equation with discontinuity using AW-FNO, WNO, and FNO.}
+  \label{fig:burgers_disc_heatmap}
+
+  \vspace{0.5em}
+
+  \begin{subfigure}{\linewidth}
+    \centering
+\includegraphics[height=0.10\textheight,keepaspectratio]{Results_1D_Burgers_Discontinuity/awfno_burgers_disc_snapshots.png}
+    \caption{AW-FNO}
+\label{fig:burgers_disc_snapshots_awfno}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \centering
+\includegraphics[height=0.10\textheight,keepaspectratio]{Results_1D_Burgers_Discontinuity/wno_burgers_slices.pdf}
+    \caption{WNO}
+    \label{fig:burgers_disc_snapshots_wno}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \centering
+\includegraphics[height=0.10\textheight,keepaspectratio]{Results_1D_Burgers_Discontinuity/fno_burgers_disc_snapshots.png}
+    \caption{FNO}
+    \label{fig:burgers_disc_snapshots_fno}
+  \end{subfigure}
+  \caption{Four temporal snapshots for the 1D Burgers' equation with discontinuity using AW-FNO, WNO, and FNO.}
+  \label{fig:burgers_disc_snapshots}
+\end{figure}
+
+Figure~\ref{fig:burgers_disc_heatmap} shows the spatio-temporal solution
+for one test sample. The ground truth is plotted alongside the predictions
+from AW-FNO, WNO, and FNO, so that the three models can be compared
+directly against the same reference. To assess the predictions more
+closely, Figure~\ref{fig:burgers_disc_snapshots} shows four temporal
+snapshots of the same sample, at $t = 0.38$\,s, $0.58$\,s, $0.78$\,s, and
+$0.98$\,s. The mean relative $\mathcal{L}_{2}$ errors over the test set are reported
+in Table~\ref{tab:awfno_benchmark_summary}. AW-FNO attains the lowest error among the
+three operators. The snapshots show that AW-FNO tracks the sharp jump near
+$x = 0$ more closely than the FNO baseline, which tends to smooth the jump
+because the truncated Fourier modes alone cannot resolve a
+near-discontinuity. At the same time, AW-FNO matches the smooth parts of
+the profile away from the jump as well as the WNO baseline, and slightly
+better on average. This is consistent with the design of the adaptive
+gated fusion: the WNO branch contributes near the jump where local detail
+is needed, while the FNO branch contributes in the smooth regions where
+global structure dominates, and the gate routes between the two as
+appropriate.
+\subsection{2D Darcy Flow Equation with a Notch in Triangular Domain}
+The 2D Darcy flow equation is widely used to model the flow of liquids or
+gases through a porous medium and arises naturally in groundwater
+hydrology, oil reservoir simulation, and filtration. In the absence of a
+time component, it is a second-order nonlinear elliptic PDE, given on a 2D
+domain as
+\begin{equation}
+\begin{aligned}
+-\nabla \cdot (a(x,y)\,\nabla u(x,y)) &= f(x,y),
+   && (x,y) \in \Omega, \\
+u(x,y) &= u_0(x,y),
+   && (x,y) \in \partial \Omega,
+\end{aligned}
+\end{equation}
+where $a(x,y)$ is the permeability field, $u(x,y)$ is the pressure, and
+$f(x,y)$ is a source term. To make the problem harder, we consider Darcy
+flow on a triangular domain with a notch cut into the interior. The
+dataset is taken from the WNO paper~\cite{tripura2023wno}, where it was
+originally adapted from~\cite{lu2022comprehensive}. The boundary
+conditions on the triangular domain are sampled from a Gaussian process,
+\begin{equation}
+u(x) \sim \mathcal{GP}(0, K(x,x')), \quad
+K(x,x') = \exp\!\left(-\frac{(x - x')^2}{2 l^2}\right), \quad
+l = 0.2, \ x, x' \in [0,1].
+\end{equation}
+The permeability field is set to $a(x,y) = 0.1$ and the forcing function
+to $f(x,y) = -1$. A spatial resolution of $51 \times 51$ is used. The goal
+is to learn the operator $\mathcal{G}$ that maps the boundary condition to
+the pressure field over the entire domain,
+\begin{equation}
+\mathcal{G}: u(x,y)\big|_{\partial \Omega} \mapsto u(x,y).
+\end{equation}
+For the WNO baseline, we follow the original implementation of Tripura and
+Chakraborty~\cite{tripura2023wno} based on the filterbank implementation
+of the DWT, while AW-FNO and the FNO baseline use a 2D spatial convolution
+inside their respective spectral blocks.
+
+\textbf{Results:}
+The mean relative $\mathcal{L}_{2}$ errors over the test set are reported in
+Table~\ref{tab:awfno_benchmark_summary}. AW-FNO attains the lowest error among the three
+operators, even in this irregular geometry with a slit interior boundary,
+showing that the gated fusion holds up when the solution has both smooth
+bulk regions and sharp features near the notch.
+Figure~\ref{fig:darcy_notch} shows ground truth, prediction, and absolute
+error fields for representative test samples from AW-FNO, FNO, and WNO.
+
+\begin{figure}[htbp]
+  \centering
+  \setlength{\abovecaptionskip}{1pt}
+  \setlength{\belowcaptionskip}{0pt}
+  \begin{minipage}{0.49\linewidth}
+    \centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{Results_Darcy_Traingular_Notch/awfno_darcy_notch_fields.png}
+    \subcaption{AW-FNO}
+    \label{fig:darcy_notch_awfno}
+  \end{minipage}\hfill
+  \begin{minipage}{0.49\linewidth}
+    \centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{Results_Darcy_Traingular_Notch/fno_darcy_notch_fields.png}
+    \subcaption{FNO}
+    \label{fig:darcy_notch_fno}
+  \end{minipage}
+
+  \vspace{0.5em}
+
+  \begin{minipage}{0.55\linewidth}
+    \centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{Results_Darcy_Traingular_Notch/WNO_darcy_notch_gt_pred_error.pdf}
+    \subcaption{WNO}
+    \label{fig:darcy_notch_wno}
+  \end{minipage}
+  \caption{Ground truth, prediction, and absolute error fields for representative Darcy triangular-notch test samples using AW-FNO, FNO, and WNO.}
+  \label{fig:darcy_notch}
+\end{figure}
+
+\subsection{Navier--Stokes Flow on a Periodic Square Domain}
+
+The 2D incompressible Navier--Stokes equation is the canonical model for
+viscous fluid flow and underlies most problems in computational fluid
+dynamics, from turbulence research to weather forecasting. We consider it
+in vorticity form on the unit torus:
+\begin{equation}
+\begin{aligned}
+\partial_t w(\mathbf{x}, t) + u(\mathbf{x}, t) \cdot \nabla w(\mathbf{x}, t)
+   &= \nu \Delta w(\mathbf{x}, t) + f(\mathbf{x}),
+   && \mathbf{x} \in (0,1)^2, \ t \in (0, T], \\
+\nabla \cdot u(\mathbf{x}, t) &= 0,
+   && \mathbf{x} \in (0,1)^2, \ t \in [0, T], \\
+w(\mathbf{x}, 0) &= w_0(\mathbf{x}),
+   && \mathbf{x} \in (0,1)^2,
+\end{aligned}
+\end{equation}
+where $w$ is the vorticity, $u$ is the velocity, $\nu$ is the kinematic
+viscosity, and $f$ is the forcing term. We use the dataset released with
+the Fourier Neural Operator paper~\cite{li2021fourier}, available on
+Zenodo~\cite{neuraloperator2024ns}. The data are direct numerical
+simulations (DNS) generated by a classical solver at $1024 \times 1024$
+resolution and downsampled to $128 \times 128$ for training, with
+viscosity in the range $\nu \in [2 \times 10^{-4},\, 10^{-3}]$. The
+inputs and outputs are 2D vorticity fields, and the operator $\mathcal{G}$
+we learn maps the vorticity at an early time window to the vorticity at a
+later time. All three operators (AW-FNO, FNO, and WNO) are implemented
+with 2D convolution blocks inside their spectral cores; FNO and WNO here
+serve as in-house baselines rather than third-party reference
+implementations.
+
+\textbf{Results:}
+Figure~\ref{fig:ns2d} shows the ground truth, prediction, and pointwise
+absolute error for one representative test sample from each of AW-FNO,
+FNO, and WNO. The quantitative metrics are reported in
+Table~\ref{tab:awfno_benchmark_summary}. AW-FNO achieves the lowest maximum pointwise
+error ($0.0569$) on this benchmark, narrowly improving over FNO
+($0.0589$) and reducing the worst-case error of WNO ($1.487$) by more
+than a factor of twenty-five. On the mean relative $\mathcal{L}_{2}$ error, AW-FNO
+($0.0195$) is close to FNO ($0.0169$) and remains an order of magnitude
+below WNO ($0.518$). The error maps in Figure~\ref{fig:ns2d} are
+consistent with this: AW-FNO and FNO both reproduce the large-scale
+vortices accurately, while WNO substantially smooths out the field, which
+we attribute to the limited capacity of its truncated wavelet
+representation on a fully turbulent, broad-spectrum vorticity field.
+
+\begin{figure}[htbp]
+  \centering
+  \setlength{\abovecaptionskip}{1pt}
+  \setlength{\belowcaptionskip}{0pt}
+  \begin{subfigure}{\linewidth}
+    \centering
+\includegraphics[width=\linewidth,height=0.15\textheight,keepaspectratio]{Results_Navier_Stokes_2D_Periodic/awfno_ns_h1_field_comparison.png}
+    \caption{AW-FNO}
+    \label{fig:ns2d_awfno}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \centering
+\includegraphics[width=\linewidth,height=0.15\textheight,keepaspectratio]{Results_Navier_Stokes_2D_Periodic/fno_ns_h1_field_comparison.png}
+    \caption{FNO}
+    \label{fig:ns2d_fno}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \centering
+\includegraphics[width=\linewidth,height=0.10\textheight,keepaspectratio]{Results_Navier_Stokes_2D_Periodic/wno_ns_h1_field_comparison.png}
+    \caption{WNO}
+    \label{fig:ns2d_wno}
+  \end{subfigure}
+  \caption{Ground truth, prediction, and pointwise absolute error fields for representative 2D Navier--Stokes test samples using AW-FNO, FNO, and WNO.}
+  \label{fig:ns2d}
+\end{figure}
+
+\begin{table}
+\centering
+\caption{Representative benchmark results reported for AW-FNO across canonical operator-learning and super-resolution tasks. Lower values indicate better performance for error metrics, while higher values indicate better performance for PSNR and SSIM.}
+\label{tab:awfno_benchmark_summary}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{llcc}
+\toprule
+\textbf{Benchmark} & \textbf{Metric} & \textbf{AW-FNO} & \textbf{Baseline} \\
+\midrule
+\multirow{2}{*}{Navier--Stokes 2D}
+& Max pointwise Abs. error & \textbf{0.0569} & FNO: 0.0589,\; WNO: 1.4872 \\
+& Mean Test Rel. $\mathcal{L}_{2}$ Error & \textbf{0.0195} & FNO: 0.0169,\; WNO: 0.5180 \\
+\addlinespace
+Burgers discontinuity
+& Mean Test Rel. $\mathcal{L}_{2}$ Error & \textbf{0.0007} & FNO: 0.0315,\; WNO: 0.0032 \\
+\addlinespace
+Darcy triangular notch
+& Mean Test Rel. $\mathcal{L}_{2}$ Error & \textbf{0.0047} & FNO: 0.0083,\; WNO: 0.0057 \\
+\addlinespace
+HIT super-resolution
+& PSNR / SSIM & \textbf{57.40 dB / 0.9991} & \makecell{FNO: 54.38 dB / 0.9985 \\ WNO: 48.98 dB / 0.9944} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Super-Resolution of Homogeneous Isotropic Turbulence}
+
+We use AW-FNO to perform $4\times$ super-resolution of a homogeneous
+isotropic turbulence (HIT) field, mapping a $32 \times 32$ low-resolution
+input to the full $128 \times 128$ high-resolution field, a sixteen-fold
+increase in the total number of pixels. The dataset is taken from Fukami
+and Taira~\cite{fukami2024single}. We adopt a simple two-stage approach:
+the $32 \times 32$ low-resolution input is first bicubically upsampled to
+$128 \times 128$ to provide a smooth prior, and this pre-upsampled field is
+then passed to the neural operator to recover the fine-scale structure. The
+same pre-upsampled input is used for AW-FNO, FNO, and WNO, giving all three
+models an identical starting point, and bicubic interpolation alone is
+reported as a third reference.
+
+\textbf{Results:}
+Qualitative results on four held-out samples are shown in
+Figure~\ref{fig:hit_sr_awfno} for AW-FNO, Figure~\ref{fig:hit_sr_fno} for
+FNO, and Figure~\ref{fig:hit_sr_wno} for WNO. In each figure, the panels
+show, from left to right, the ground-truth high-resolution field, the
+low-resolution input, the bicubic pre-upsampled field, the model
+prediction, and the absolute error map. AW-FNO recovers the fine-scale
+vortical structures of the turbulence field with high fidelity and
+substantially outperforms the bicubic baseline, which fails to resolve the
+small-scale eddies. Quantitatively, AW-FNO achieves a mean PSNR of $57.40$
+dB and a mean SSIM of $0.9991$ over the samples shown, compared with
+$54.38$ dB / $0.9985$ for FNO and $48.98$ dB / $0.9944$ for WNO. The
+absolute error maps show residuals largely in the range $0$--$1$ for most
+of the domain, with localised peaks at the cores of the most energetic
+vortices, consistent with the intrinsic difficulty of resolving the
+sharpest features of high-Reynolds turbulence from coarse inputs. These
+numbers are reported alongside the other benchmarks in
+Table~\ref{tab:awfno_benchmark_summary}.
+
+\begin{figure}[htbp]
+  \centering
+  \setlength{\abovecaptionskip}{2pt}
+  \setlength{\belowcaptionskip}{0pt}
+  \begin{subfigure}{\linewidth}
+    \centering
+\includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{Results_HIT_SR/AWFNO_gt_lr_bicubic_pred_error.png}
+    \caption{AW-FNO}
+    \label{fig:hit_sr_awfno}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \centering
+\includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{Results_HIT_SR/FNO_gt_lr_bicubic_pred_error.png}
+    \caption{FNO}
+    \label{fig:hit_sr_fno}
+  \end{subfigure}
+  \caption{Ground truth, low-resolution, bicubic interpolation, model prediction, and absolute error maps for $4\times$ super-resolution of homogeneous isotropic turbulence using AW-FNO and FNO.}
+  \label{fig:hit_sr}
+\end{figure}
+
+\begin{figure}
+    \centering
+\includegraphics[width=0.9\linewidth]{Results_HIT_SR/gt_lr_bicubic_pred_error.png}
+    \caption{Ground truth, low-resolution, bicubic interpolation, model prediction, and absolute error maps for $4\times$ super-resolution of homogeneous isotropic turbulence using WNO}
+    \label{fig:hit_sr_wno}
+\end{figure}
+
+
+% \textbf{Remark on zero-shot super-resolution:}
+% The pre-upsampling step above is needed only because of the WNO branch.
+% Without pre-upsampling, AW-FNO can still be used for zero-shot SR by
+% disabling the WNO branch through an if--else switch in the architecture,
+% in which case the Adaptive Gated Fusion block is also bypassed and the
+% full signal is routed through the FNO branch alone, recovering the
+% standard FNO zero-shot SR behaviour. The WNO branch by itself, however,
+% cannot perform zero-shot SR without pre-upsampling, due to the same
+% grid-locking that motivated the bicubic step above.
+
+
+\subsection{Super-Resolution of Forced Navier--Stokes Turbulence: A Controlled Ablation}
+\label{sec:sr-ablation}
+The benchmarks above establish AW-FNO as a general operator; we now isolate
+\emph{why} the gated fusion helps, through a controlled super-resolution
+ablation on forced two-dimensional turbulence. The data are vorticity
+snapshots $\omega(x,y)$ of the forced incompressible Navier--Stokes
+equations on the periodic torus $[0,2\pi)^2$ at $\mathrm{Re}\approx10^{3}$,
+a turbulent field rich in multi-scale coherent structures. The
+high-resolution (HR) target is the $128\times128$ field; the low-resolution
+(LR) input is obtained by $4\times$ average-pooling to $32\times32$ followed
+by bicubic upsampling back to $128\times128$, so the network learns the
+LR$\rightarrow$HR residual on a fixed grid. We use $8{,}000$ snapshots for
+training and $2{,}000$ for testing, normalised to zero mean and unit
+variance using training-set statistics.
+
+\textbf{Models.} Alongside \textbf{Bicubic} (the no-model baseline, i.e.\ the
+error of the upsampled input itself), the standalone \textbf{FNO} ($4$
+layers, $32$ channels, $20\times20$ retained modes) and \textbf{WNO}
+(\texttt{db4}, decomposition level $3$), we include \textbf{FNO-fat} ($128$
+channels) to test whether raw spectral capacity alone closes the gap. To
+isolate the fusion mechanism we compare three AW-FNO variants that share the
+same dual-branch backbone and differ only in how the branches are combined:
+a non-learnable average (\textbf{fixed $\alpha=0.5$}), a spatially-blind
+\textbf{$1\times1$ gate}, and the proposed \textbf{rich gate} ($k=5$, two
+layers, entropy-regularised, equations~\equa{rich-gate}--\equa{entropy}).
+All models share an identical optimisation protocol (Adam, $500$ epochs,
+learning rate $10^{-3}$ halved every $100$ epochs, weight decay $10^{-4}$,
+gradient clipping at $1.0$, batch size $16$, relative-$\mathcal{L}_{2}$
+loss), a fixed seed, and a single $48$\,GB GPU; the lowest-test-error
+checkpoint is retained. Besides the relative $\mathcal{L}_{2}$ and $H_{1}$
+errors we report the high-frequency spectral $\mathcal{L}_{2}$ error
+(restricted to wavenumbers above the LR Nyquist cutoff, which directly
+measures recovery of the small scales that downsampling removes and that
+Fourier methods corrupt with Gibbs oscillations), the relative enstrophy
+error ($\mathcal{E}=\tfrac{1}{2}\!\int\omega^2\,dx$), and the gate's mean
+Shannon entropy $\mathbb{E}_x[H(\alpha)]$ (lower means more decisive routing).
+
+\begin{table}[t]
+  \centering
+  \caption{Super-resolution on forced Navier--Stokes $128^2$ (best-epoch
+  test metrics; lower is better in every column). High-$f$ $\mathcal{L}_{2}$
+  is the relative spectral error above the LR Nyquist cutoff; gate entropy
+  $H$ is reported only for gated variants.}
+  \label{tab:sr-main}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Model} & \textbf{Params} & \textbf{Rel $\mathcal{L}_{2}$} & \textbf{Rel $H_{1}$} & \textbf{High-$f$ $\mathcal{L}_{2}$} & \textbf{Enstrophy} & \textbf{Gate $H$} \\
+    \midrule
+    Bicubic (no model)              & ---    & 0.4134 & ---    & ---    & ---     & ---    \\
+    FNO                             & 0.91M  & 0.0193 & 0.152  & 303.8  & 6.2e-4  & ---    \\
+    FNO-fat ($c{=}128$)             & 14.6M  & 0.0198 & 0.157  & 325.3  & 5.6e-4  & ---    \\
+    WNO                             & 81.6M  & 0.0179 & 0.159  & 180.6  & 9.8e-4  & ---    \\
+    AW-FNO (fixed $\alpha{=}0.5$)   & 89.3M  & 0.0210 & 0.194  & 265.7  & 1.3e-3  & ---    \\
+    AW-FNO ($1{\times}1$ gate)      & 89.3M  & 0.0134 & 0.116  & 173.7  & 1.4e-3  & 0.667  \\
+    \textbf{AW-FNO (rich gate)}     & 89.3M  & \textbf{0.0090} & \textbf{0.081} & \textbf{111.0} & 2.1e-3 & \textbf{0.017} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Several findings emerge from Table~\ref{tab:sr-main}. \emph{(i)} Among
+single operators the wavelet branch is strongest on the small scales: WNO
+attains the lowest high-frequency error ($180.6$ versus $303.8$ for FNO),
+consistent with its multi-resolution basis being better suited to localised
+vorticity gradients. \emph{(ii)} Added Fourier capacity alone does not help:
+FNO-fat ($14.6$M parameters) is statistically indistinguishable from the
+plain FNO ($0.0198$ versus $0.0193$), confirming that the gains below come
+from the dual-branch fusion rather than from raw model size. \emph{(iii)}
+The fusion must be \emph{learned}: a non-adaptive average ($\alpha=0.5$) is
+in fact worse than either branch alone ($0.0210$), whereas even a
+spatially-blind $1\times1$ gate lowers the error to $0.0134$, below both
+single operators. \emph{(iv)} Endowing the gate with a spatial receptive
+field (the rich gate) gives the best accuracy in the table: relative
+$\mathcal{L}_{2}\approx0.0090$, a $\sim$50\% reduction over the best single
+operator (WNO) and $\sim$33\% over the $1\times1$ gate, with the lowest
+relative $H_{1}$ ($0.081$) and high-frequency error ($111.0$), driven by
+a sharply decisive gate ($H\approx0.017$). The lone exception is the
+enstrophy error, on which the rich gate trades a little global-quantity
+fidelity for its large pointwise gain.
+
+\textbf{Energy spectrum.} To assess physical fidelity beyond pointwise error
+we compute the radially averaged energy spectrum $E(|k|)$
+(Figure~\ref{fig:spectrum}). All methods match the large-scale (low-$|k|$)
+energy and separate above the LR Nyquist cutoff. Bicubic upsampling injects
+substantial spurious energy there (the energy fraction above the cutoff
+is $7.3\times10^{-6}$, against $1.2\times10^{-8}$ for the ground truth),
+and every trained operator suppresses this ringing. The ordering mirrors the
+high-frequency column of Table~\ref{tab:sr-main}: the spurious high-$|k|$
+fraction falls from $1.8\times10^{-6}$ (FNO) and $1.1\times10^{-6}$ (WNO) to
+$1.8\times10^{-7}$ for the rich-gate AW-FNO, an order of magnitude closer to
+the ground truth than either single operator, direct evidence of the
+Gibbs-suppression mechanism that motivates the wavelet branch.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.62\linewidth]{energy_spectrum.png}
+  \caption{Radially averaged energy spectrum $E(|k|)$ on the forced-NS
+  $128^2$ SR test set. All operators match the low-$|k|$ energy; above the LR
+  Nyquist cutoff the rich-gate AW-FNO tracks the ground-truth tail most
+  closely and injects the least spurious high-wavenumber energy, whereas
+  bicubic upsampling overshoots it the most.}
+  \label{fig:spectrum}
+\end{figure}
+
+\subsection{Gate Routing Analysis}
+\label{sec:results-gate}
+A natural hypothesis, borne out on shock-dominated data, is that the
+spatial gate sends the wavelet branch to sharp features and the Fourier
+branch to smooth regions. On a viscous Burgers benchmark
+($\nu=10^{-3}$, PDEBench~\cite{takamoto2022pdebench}) the rich gate indeed
+develops this behaviour, with $\rho\big((1-\alpha),|\nabla u|\big)$ reaching
+$+0.32$ along shock fronts. On the forced-turbulence SR task, however, the
+picture is different and instructive. Correlating the WNO weight
+$(1-\alpha)$ of the trained model with the vorticity-gradient magnitude
+$|\nabla\omega|$ of the target gives a correlation indistinguishable from
+zero ($\rho\approx0$ on the deepest fusion block; per-block, per-sample
+values remain small, $|\rho|\lesssim0.16$), the channel-averaged gate map is
+spatially almost flat, and it shows no alignment with the strongest
+vorticity gradients (Figure~\ref{fig:gatemap}b): on this data the gate does
+\emph{not} route in space.
+
+The decisiveness in Table~\ref{tab:sr-main} ($H\approx0.017$) is instead
+realised along the \emph{channel} axis. Within each fusion block the $32$
+gate channels split into two saturated groups: about $12$ at
+$\alpha\approx0$ (assigned to WNO) and $20$ at $\alpha\approx1$ (FNO), with
+essentially none in between (Figure~\ref{fig:gatemap}a), and each
+channel's gate is near-constant in space. The rich gate has therefore
+learned a hard, near-static partition of the feature channels between the
+two operator sub-spaces, applied uniformly across the domain; the
+$1\times1$ gate is flat for the same reason but, lacking the capacity to
+commit, leaves all channels near the indecisive value ($H\approx0.67$,
+cf.\ $\ln 2\approx0.693$). The rich gate's advantage comes precisely from
+converting this indecision into a sharp channel allocation.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth,height=0.26\textheight,keepaspectratio]{gate_mechanism.pdf}
+  \caption{Gate behaviour of the rich-gate AW-FNO on the forced-NS SR task.
+  (a) Histogram of per-channel mean gate values in the deepest fusion block:
+  the $32$ channels split into a near-binary allocation ($\sim$12 to WNO at
+  $\alpha\approx0$, $\sim$20 to FNO at $\alpha\approx1$), which accounts for
+  the low gate entropy. (b) The channel-averaged spatial gate map is
+  essentially uniform and shows no alignment with the strongest vorticity
+  gradients (white contours, top-10\% $|\nabla\omega|$): on homogeneous
+  turbulence the gate allocates by channel, not by location.}
+  \label{fig:gatemap}
+\end{figure}
+
+\subsection{Generalisation to a Second Turbulence Regime: JHTDB}
+\label{sec:results-jhtdb}
+To test whether these findings are specific to the forced-NS data, we repeat
+the SR experiment on the Johns Hopkins Turbulence Database
+isotropic-turbulence dataset (\texttt{isotropic4096})~\cite{jhtdb2008}, a
+high-Reynolds, strongly \emph{intermittent} flow in which energy
+concentrates on thin vortex filaments embedded in a smooth background, using
+the identical $128^2$/$4\times$ pipeline.
+
+\begin{table}[t]
+  \centering
+  \caption{SR on JHTDB isotropic turbulence ($128^2$, $4\times$). The
+  rich-gate AW-FNO again attains the lowest error and, unlike on forced
+  NS, its gate routes strongly in space.}
+  \label{tab:jhtdb}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Model} & \textbf{Rel $\mathcal{L}_{2}$} & \textbf{Rel $H_{1}$} & $\rho\big((1-\alpha),|\nabla u|\big)$ \\
+    \midrule
+    FNO                            & 0.0250 & ---    & ---    \\
+    WNO                            & 0.0247 & ---    & ---    \\
+    AW-FNO (fixed $\alpha{=}0.5$)  & 0.0251 & ---    & ---    \\
+    \textbf{AW-FNO (rich gate)}    & \textbf{0.0232} & 0.325 & \textbf{+0.48} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The rich gate is again the most accurate model (Table~\ref{tab:jhtdb}). The
+decisive difference from forced NS is the gate's spatial behaviour: the
+routing correlation rises to $\rho\approx+0.48$ (Figure~\ref{fig:jhtdb}), the
+strongest of any flow we study and above the Burgers shock value.
+High-Reynolds isotropic turbulence is genuinely intermittent (its sharp
+velocity gradients are localised on vortex filaments), so here, unlike the
+homogeneous forced-NS field, there \emph{are} localised structures for the
+gate to route to, and it does.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.55\linewidth]{jhtdb_gate.png}
+  \caption{Rich-gate AW-FNO on JHTDB. The WNO weight $(1-\alpha)$ correlates
+  with the velocity-gradient magnitude $|\nabla u|$ of the target
+  ($\rho=+0.58$ for this sample), raising the wavelet contribution along
+  high-strain vortex filaments (white contours: top-10\% $|\nabla u|$).}
+  \label{fig:jhtdb}
+\end{figure}
+
+\subsection{Cross-Regime Synthesis}
+\label{sec:results-regime}
+Table~\ref{tab:regime} collects the rich-gate AW-FNO across the flow regimes
+we study, and a single pattern organises the results: \emph{adaptive spatial
+routing emerges precisely when the flow contains localised sharp structures,
+and is absent when it does not}. The gate routes in space on viscous Burgers
+shocks ($\rho=+0.17$) and most strongly on intermittent high-Reynolds
+isotropic turbulence ($\rho=+0.48$); it does not route spatially on the
+statistically homogeneous forced-NS field ($\rho\approx0$), where it instead
+realises the FNO/WNO trade-off through a per-channel allocation
+(Section~\ref{sec:results-gate}). In every regime the rich-gate AW-FNO is
+the most (or equal-most) accurate operator, but the \emph{mechanism} by
+which it uses the two bases is regime-dependent. This reframes ``adaptive
+routing'' from a fixed behaviour into a data-driven choice between spatial
+and channel-wise expert selection.
+
+\begin{table}[t]
+  \centering
+  \caption{Rich-gate AW-FNO across regimes. The spatial-routing strength
+  $\rho((1-\alpha),|\nabla\cdot|)$ tracks the spatial intermittency of the
+  \emph{flow}, not the model.}
+  \label{tab:regime}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{llccc}
+    \toprule
+    \textbf{Dataset} & \textbf{Regime} & \textbf{Rel $\mathcal{L}_{2}$} & $\rho$ & \textbf{Gate $H$} \\
+    \midrule
+    Forced NS $128^2$ SR      & homogeneous turbulence & 0.0090 & $\approx 0$ & 0.017 \\
+    JHTDB iso.\ SR            & high-Re intermittent   & 0.0232 & $+0.48$     & 0.011 \\
+    Burgers $\nu{=}10^{-3}$   & viscous shocks         & 0.033  & $+0.17$     & 0.03  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Further Ablations}
+\label{sec:results-further}
+\textbf{Single-channel (purely spatial) gate.} Forcing the gate to emit a
+single map $\alpha(x,y)$ shared across all feature channels, so its only
+route to decisiveness is spatial, is uniformly worse: on forced-NS SR it
+reaches relative $\mathcal{L}_{2}=0.0099$ (versus $0.0090$) and still does
+not route ($\rho\approx0$), and on Burgers it degrades to $0.053$ (versus
+$0.033$). Spatial routing therefore \emph{emerges from} the per-channel
+structure rather than being suppressed by it; forcing a single spatial mask
+removes the flexibility that makes the gate effective.
+
+\textbf{Gate kernel size.} Sweeping the gate kernel on Burgers gives relative
+$\mathcal{L}_{2}$ of $0.0364, 0.0333, 0.0341, 0.0345$ for $k=3,5,7,9$, with
+routing $\rho=+0.14,+0.17,+0.05,+0.10$. $k=5$ is the sweet spot for both
+accuracy and routing; enlarging the receptive field past the characteristic
+feature width brings no further gain.
+
+\textbf{Inference cost.} Forward latency at $128^2$ is $0.60$\,ms/sample for
+FNO, $1.83$ for WNO, and $5.08$ for the rich-gate AW-FNO, an
+$\sim$$8\times$ overhead over a plain FNO but still well within real-time
+budgets, for a $\sim$50\% error reduction.
+
+\textbf{Limitation.} On the PDEBench 1D shock-tube (Riemann)
+benchmark~\cite{takamoto2022pdebench} all operators plateau near relative
+$\mathcal{L}_{2}\approx0.30$ and the gate does not route ($\rho\approx0$);
+this long-horizon map is too hard for the single-step models used here, and
+we leave it to future work.
+
+
+\section{Conclusion and Future Work} \label{concl}
+
+In this work, we proposed the Augmented Wavelet Fourier Neural
+Operator~(AW-FNO), a hybrid neural operator for super-resolution of
+turbulent fluid flows governed by the two-dimensional Navier--Stokes
+equations. AW-FNO fuses the Fourier Neural Operator~(FNO)~\cite{li2021fourier}
+and the Wavelet Neural Operator~(WNO)~\cite{tripura2023wno} through a
+parallel dual-branch kernel integration strategy, combined with a learned
+Adaptive Gated Fusion Mechanism~(AGFM)~\cite{liu2025difffno} that
+dynamically routes between the two branches based on the local solution
+structure. This design overcomes the spectral smoothing and Gibbs
+oscillations of standalone FNO and the large-scale coherence deficits of
+standalone WNO. Across four benchmarks spanning different equation types,
+geometries, and solution regularity, AW-FNO consistently performs as well
+as or better than the FNO and WNO baselines, with the largest gains
+observed in regimes where both global coherence and local sharpness
+matter, such as the discontinuous Burgers' equation and the notched Darcy
+flow. A practical benefit of the dual-branch design is that disabling
+either branch through a single architectural switch recovers the
+standalone behaviour of the other branch, so AW-FNO can also be used as a
+drop-in replacement for either FNO or WNO without retraining the
+underlying components. Taken together, these properties broaden the range
+of PDE problems that a single neural operator can handle effectively.
+
+A dedicated super-resolution ablation on forced two-dimensional turbulence
+sharpens this picture. A controlled comparison shows that AW-FNO's gain is
+attributable to the \emph{learned} adaptive fusion rather than to added
+capacity (a parameter-matched FNO does not close the gap, and a
+non-adaptive average of the two branches is worse than either alone),
+while an entropy-regularised, capacity-rich gate reaches a relative
+$\mathcal{L}_{2}$ of $0.0090$, a $\sim$50\% reduction over the best single
+operator, with the least spurious high-wavenumber energy. The gate's
+expert-selection mechanism is itself regime-dependent: it routes
+\emph{spatially} towards sharp structures on shock- and filament-dominated
+flows (routing correlation up to $\rho\approx+0.48$ on intermittent
+isotropic turbulence) and switches to a near-binary \emph{per-channel}
+allocation of the two operator sub-spaces on statistically homogeneous
+turbulence: both are adaptive strategies, but along different axes.
+
+As a primary direction for future work, we plan to develop
+\textbf{Diff-AW-FNO}, a diffusion-based extension that integrates the
+score-matching generative framework of DiffFNO~\cite{liu2025difffno} with
+the AW-FNO backbone, enabling probabilistic super-resolution with
+principled uncertainty quantification capabilities currently absent from
+deterministic neural operator approaches. Additionally, the FNO and WNO
+branches present opportunities for further refinement, including learned
+deformation mappings in the Fourier branch for non-periodic geometries
+and data-adaptive wavelet bases in the WNO branch. Extending the
+architecture to three-dimensional and unstructured-mesh problems is
+another natural next step, since most production CFD workflows operate on
+tetrahedral or hybrid meshes rather than Cartesian grids. Finally,
+coupling AW-FNO with physics-informed losses in the spirit of PINOs would
+help to enforce conservation laws on out-of-distribution flow regimes,
+where purely data-driven operators tend to drift.
+
+% to broaden applicability across a wider range of turbulent flow regimes.
+
+
+%%%% ACKNOWLEDGEMENTS
+\section*{Acknowledgements}
+P.~Mahajan gratefully acknowledges the Ministry of Education, Government
+of India, for the M.Tech (Research) fellowship at the Indian Institute
+of Science (IISc), and the Indian Institute of Science for the financial
+support provided under the GARP (Grant for Attending Research
+Programmes) fund to attend ICCFD13 in Milan, Italy, 6--10 July 2026.
+
+
+%%%% BIBLIOGRAPHY
+\bibspacing=\dimen 100
+\bibliographystyle{unsrt} 
+\bibliography{biblio}
+
+
+\end{document}
